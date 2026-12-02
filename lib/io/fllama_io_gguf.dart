@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:fllama_cpp/fllama_universal.dart';
+
 /// The context length that the model in the GGUF file at [modelPath] was
 /// trained with: the `<architecture>.context_length` value. null if the file
 /// cannot be read or does not have the value.
@@ -21,10 +23,29 @@ int? fllamaTrainedContextLength(String modelPath) {
   }
 }
 
+/// What the drafter GGUF at [modelPath] is, from its metadata. null if the
+/// file cannot be read as GGUF.
+///
+/// It decides the kind as llama.cpp b12846 does (src/models/dflash.cpp and
+/// common/speculative.cpp). It reads the metadata and the tensor names, not
+/// the weights. Call it off the UI thread for a large file on a slow disk.
+FllamaDraftModelInfo? fllamaDraftModelInfo(String modelPath) {
+  RandomAccessFile? file;
+  try {
+    file = File(modelPath).openSync();
+    return _GgufHeader(file).draftModelInfo();
+  } catch (_) {
+    return null;
+  } finally {
+    file?.closeSync();
+  }
+}
+
 /// Reads the key-value metadata at the start of a GGUF file.
 /// See https://github.com/ggml-org/ggml/blob/master/docs/gguf.md.
 class _GgufHeader {
   static const _magic = 0x46554747; // "GGUF"
+  static const _typeBool = 7;
   static const _typeString = 8;
   static const _typeArray = 9;
   static const _fixedSizes = {
@@ -35,6 +56,8 @@ class _GgufHeader {
   // making the reader allocate or loop without end.
   static const _maxKeys = 1 << 20;
   static const _maxStringBytes = 1 << 26;
+  static const _maxTensors = 1 << 24;
+  static const _maxTensorDimensions = 8;
 
   final RandomAccessFile _file;
   final Uint8List _buffer = Uint8List(64 * 1024);
@@ -71,6 +94,104 @@ class _GgufHeader {
         if (length != null) return length > 0 ? length : null;
       }
     }
+    return null;
+  }
+
+  FllamaDraftModelInfo? draftModelInfo() {
+    if (_u32() != _magic) return null;
+    final version = _u32();
+    if (version < 2) return null; // Version 1 used 32-bit counts.
+    final tensorCount = _u64();
+    final keyCount = _u64();
+    if (keyCount < 0 || keyCount > _maxKeys) return null;
+    if (tensorCount < 0 || tensorCount > _maxTensors) return null;
+
+    String? architecture;
+    int? blockSize;
+    bool? sampleFromAnchor;
+    bool? hasConfidenceHead;
+    var hasLilicorrHiddenSize = false;
+    for (var i = 0; i < keyCount; i++) {
+      final key = _string();
+      final type = _u32();
+      switch (key) {
+        case 'general.architecture' when type == _typeString:
+          architecture = _string();
+        case 'dflash.block_size':
+          blockSize = _integer(type);
+        case 'dflash.sample_from_anchor':
+          sampleFromAnchor = _boolean(type);
+        case 'dflash.has_confidence_head':
+          hasConfidenceHead = _boolean(type);
+        case 'lilicorr.hidden_size':
+          hasLilicorrHiddenSize = true;
+          _skipValue(type);
+        default:
+          _skipValue(type);
+      }
+    }
+    if (architecture != 'dflash') {
+      return const FllamaDraftModelInfo(kind: FllamaDraftKind.mtp);
+    }
+
+    var hasMarkovHead = false;
+    var hasSelector = false;
+    for (var i = 0; i < tensorCount; i++) {
+      final name = _string();
+      final dimensions = _u32();
+      if (dimensions > _maxTensorDimensions) {
+        throw const FormatException('GGUF tensor has too many dimensions');
+      }
+      _skip(dimensions * 8 + 4 + 8); // Sizes, type, offset.
+      if (name == 'markov_w1.weight') hasMarkovHead = true;
+      if (name == 'selector_hidden.weight') hasSelector = true;
+    }
+
+    // Same order as llama.cpp. A file without the key drafts with 16.
+    final block = blockSize ?? 16;
+    if (hasMarkovHead) {
+      return FllamaDraftModelInfo(
+        kind: FllamaDraftKind.dspark,
+        maxDraftTokens: sampleFromAnchor ?? true ? block : block - 1,
+        // llama.cpp reads a missing key as "has a head".
+        lacksConfidenceHead: hasConfidenceHead == false,
+      );
+    }
+    return FllamaDraftModelInfo(
+      kind: hasSelector
+          ? FllamaDraftKind.dflash2
+          : hasLilicorrHiddenSize
+          ? FllamaDraftKind.lilicorr
+          : FllamaDraftKind.dflash,
+      maxDraftTokens: block - 1,
+    );
+  }
+
+  /// An integer value; null for another type, which is skipped.
+  int? _integer(int type) {
+    const integerTypes = {0, 1, 2, 3, 4, 5, 10, 11};
+    if (!integerTypes.contains(type)) {
+      _skipValue(type);
+      return null;
+    }
+    final data = ByteData.sublistView(_bytes(_fixedSizes[type]!));
+    return switch (type) {
+      0 => data.getUint8(0),
+      1 => data.getInt8(0),
+      2 => data.getUint16(0, Endian.little),
+      3 => data.getInt16(0, Endian.little),
+      4 => data.getUint32(0, Endian.little),
+      5 => data.getInt32(0, Endian.little),
+      _ => data.getInt64(0, Endian.little),
+    };
+  }
+
+  /// A bool, or the string "true"/"false" as llama.cpp prints it; null for
+  /// another type, which is skipped.
+  bool? _boolean(int type) {
+    if (type == _typeBool) return _bytes(1)[0] != 0;
+    if (type == _typeString) return _string() == 'true';
+    _skipValue(type);
     return null;
   }
 

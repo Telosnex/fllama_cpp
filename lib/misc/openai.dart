@@ -135,8 +135,8 @@ class OpenAiRequest {
   /// null preserves the backend default.
   final bool? enableThinking;
 
-  /// Optional: path to an MTP assistant/drafter GGUF to enable Multi-Token
-  /// Prediction speculative decoding. Native-only; ignored on web.
+  /// Optional: path to a drafter GGUF to enable speculative decoding. The
+  /// file's metadata picks MTP, DFlash, or DSpark. Native-only; ignored on web.
   final String? draftModelPath;
 
   /// Optional: tokens to draft per step when [draftModelPath] is set.
@@ -144,8 +144,9 @@ class OpenAiRequest {
 
   /// Optional: minimum drafter top-token probability required to keep drafting.
   /// Higher values stop low-confidence long drafts before they become expensive
-  /// rejected work. For Gemma 4 chat on Metal, ~0.95–0.99 is much safer than
-  /// llama.cpp's default 0.0 when [draftNMax] is large.
+  /// rejected work. For Gemma 4 MTP chat on Metal, ~0.95–0.99 is much safer
+  /// than llama.cpp's default 0.0 when [draftNMax] is large. A DSpark drafter
+  /// without a confidence head ignores this and uses 0.
   final double? draftPMin;
 
   /// Optional: [FllamaGpuMemoryInfo.deviceKey] of the GPU that the model may
@@ -246,7 +247,7 @@ class OpenAiRequest {
     this.logger,
     this.jinjaTemplate,
     this.enableThinking,
-    // Optional MTP/speculative drafter GGUF (native-only).
+    // Optional speculative drafter GGUF (native-only).
     this.draftModelPath,
     this.draftNMax,
     this.draftPMin,

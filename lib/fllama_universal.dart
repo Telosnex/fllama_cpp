@@ -121,19 +121,25 @@ class FllamaInferenceRequest {
   double? topP;
   Function(String)? logger;
 
-  /// Optional: path to an MTP assistant/drafter GGUF (e.g.
-  /// gemma-4-31B-it-assistant) to enable Multi-Token Prediction speculative
-  /// decoding. null/empty disables it. Only dense Gemma 4 targets (12B/31B and
-  /// the 26B-A4B MoE) have drafters; E2B/E4B are unsupported.
+  /// Optional: path to a drafter GGUF to enable speculative decoding.
+  /// null/empty disables it. The file's metadata picks the type:
+  /// - MTP: e.g. gemma-4-31B-it-assistant. Only dense Gemma 4 targets
+  ///   (12B/31B and the 26B-A4B MoE) have drafters; E2B/E4B are unsupported.
+  /// - DFlash or DSpark: a drafter trained for one target model, e.g.
+  ///   Qwen3-8B-DSpark for Qwen3-8B.
+  ///
+  /// A file with unrecognized metadata is loaded as MTP.
   String? draftModelPath;
 
   /// Optional: tokens to draft per step when [draftModelPath] is set.
-  /// null or <= 0 falls back to 3.
+  /// null or <= 0 falls back to 3. DFlash and DSpark cap it at the drafter's
+  /// block size.
   int? draftNMax;
 
   /// Optional: minimum drafter top-token probability required to continue a
-  /// draft. null means llama.cpp default. Gemma 4 chat often needs a high value
-  /// such as 0.95–0.99 when [draftNMax] is high.
+  /// draft. null means llama.cpp default. Gemma 4 MTP chat often needs a high
+  /// value such as 0.95–0.99 when [draftNMax] is high. A DSpark drafter
+  /// without a confidence head ignores this and uses 0.
   double? draftPMin;
 
   /// Optional: [FllamaGpuMemoryInfo.deviceKey] of the GPU that the model may
@@ -230,6 +236,49 @@ class FllamaGpuPackFile {
 
   @override
   String toString() => 'FllamaGpuPackFile($url)';
+}
+
+/// The kind of drafter in a GGUF file, read from its metadata as llama.cpp
+/// does. See `fllamaDraftModelInfo`.
+enum FllamaDraftKind {
+  /// Multi-token prediction, e.g. gemma-4-31B-it-assistant. fllama runs any
+  /// file that is not in the DFlash family as MTP.
+  mtp,
+
+  /// DFlash family (general.architecture "dflash"): a drafter trained for
+  /// one target model. llama.cpp picks the kind from the loaded file.
+  dflash,
+  dflash2,
+  dspark,
+  lilicorr,
+}
+
+/// What the metadata of a drafter GGUF says about how llama.cpp runs it.
+class FllamaDraftModelInfo {
+  final FllamaDraftKind kind;
+
+  /// The most tokens the drafter can propose per step. llama.cpp lowers a
+  /// larger [FllamaInferenceRequest.draftNMax] to this. null for MTP.
+  final int? maxDraftTokens;
+
+  /// True for a DSpark drafter without a confidence head. fllama then uses
+  /// a [FllamaInferenceRequest.draftPMin] of 0, because llama.cpp does not
+  /// load the drafter with a higher value.
+  final bool lacksConfidenceHead;
+
+  const FllamaDraftModelInfo({
+    required this.kind,
+    this.maxDraftTokens,
+    this.lacksConfidenceHead = false,
+  });
+
+  /// True for DFlash, DFlash2, DSpark, and Lilicorr.
+  bool get isDflashFamily => kind != FllamaDraftKind.mtp;
+
+  @override
+  String toString() =>
+      'FllamaDraftModelInfo(${kind.name}, maxDraftTokens: $maxDraftTokens, '
+      'lacksConfidenceHead: $lacksConfidenceHead)';
 }
 
 class FllamaGpuMemoryInfo {

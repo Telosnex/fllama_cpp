@@ -40,6 +40,9 @@ Future<bool> fllamaHasCudaGpu() async => false;
 /// On the web, model files are not on a file system that Dart can read.
 int? fllamaTrainedContextLength(String modelPath) => null;
 
+/// On the web, model files are not on a file system that Dart can read.
+FllamaDraftModelInfo? fllamaDraftModelInfo(String modelPath) => null;
+
 // Keep in sync with fllama_inference_request.dart to pass correctly from Dart to JS
 extension type _JSFllamaInferenceRequest._(JSObject _) implements JSObject {
   external factory _JSFllamaInferenceRequest({

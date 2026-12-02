@@ -75,14 +75,18 @@ struct fllama_inference_request {
                    // lines and llama.cpp's lines from the request's thread,
                    // such as a model load.
   char * openai_request_json_string; // Optional: OpenAI JSON string. Defaults to NULL.
-  char * draft_model_path; // Optional: MTP assistant/drafter GGUF for speculative
-                           // decoding (e.g. gemma-4-*-it-assistant). NULL/"" disables.
+  char * draft_model_path; // Optional: drafter GGUF for speculative decoding.
+                           // The file's metadata picks the type: MTP (e.g.
+                           // gemma-4-*-it-assistant), DFlash, or DSpark.
+                           // Unrecognized files use MTP. NULL/"" disables.
                            // NOTE: keep draft KV cache at F16 (default); Q8 KV
                            // destroys MTP draft acceptance.
   int draft_n_max;         // Optional: tokens to draft per step when
                            // draft_model_path is set. <= 0 falls back to 3.
+                           // DFlash/DSpark cap it at the drafter's block size.
   float draft_p_min;       // Optional: minimum drafter top-token probability.
-                           // < 0 uses llama.cpp default.
+                           // < 0 uses llama.cpp default. A DSpark drafter
+                           // without a confidence head uses 0.
   char * gpu_device_key;   // Optional: device_key from fllama_gpu_memory_info.
                            // The model uses only that GPU. NULL/"" is Auto.
                            // An unknown key is logged and treated as Auto.

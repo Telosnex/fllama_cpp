@@ -422,19 +422,23 @@ final class fllama_inference_request extends ffi.Struct {
   /// Optional: OpenAI JSON string. Defaults to NULL.
   external ffi.Pointer<ffi.Char> openai_request_json_string;
 
-  /// Optional: MTP assistant/drafter GGUF for speculative
-  /// decoding (e.g. gemma-4-*-it-assistant). NULL/"" disables.
+  /// Optional: drafter GGUF for speculative decoding.
+  /// The file's metadata picks the type: MTP (e.g.
+  /// gemma-4-*-it-assistant), DFlash, or DSpark.
+  /// Unrecognized files use MTP. NULL/"" disables.
   /// NOTE: keep draft KV cache at F16 (default); Q8 KV
   /// destroys MTP draft acceptance.
   external ffi.Pointer<ffi.Char> draft_model_path;
 
   /// Optional: tokens to draft per step when
   /// draft_model_path is set. <= 0 falls back to 3.
+  /// DFlash/DSpark cap it at the drafter's block size.
   @ffi.Int()
   external int draft_n_max;
 
   /// Optional: minimum drafter top-token probability.
-  /// < 0 uses llama.cpp default.
+  /// < 0 uses llama.cpp default. A DSpark drafter
+  /// without a confidence head uses 0.
   @ffi.Float()
   external double draft_p_min;
 

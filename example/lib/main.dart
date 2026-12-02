@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:file_picker/file_picker.dart';
 
@@ -15,8 +16,15 @@ const String kModelPathKey = 'modelPath';
 const String kMmprojPathKey = 'mmprojPath';
 const String kDraftPathKey = 'draftPath';
 const String kDraftNMaxKey = 'draftNMax';
+const String kDraftPMinKey = 'draftPMin';
+// Defaults for an MTP drafter (Gemma 4). Picking a DFlash family drafter
+// sets other values; see _draftDefaults.
 const int kDefaultDraftNMax = 12;
 const double kDefaultDraftPMin = 0.99;
+// Unsloth's Inkling 2 tests: with llama.cpp's DSpark, the drafter always
+// computes its whole block, so fewer tokens save no time. 5 was fastest, and
+// 2 could be slower than no drafter.
+const int _kDsparkDraftNMax = 5;
 
 const String kExampleQwenGgufUrl =
     'https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf';
@@ -62,15 +70,18 @@ class _MyAppState extends State<MyApp> {
   // This is only required for multimodal models.
   // Multimodal models are rare.
   String? _mmprojPath;
-  // Optional: MTP assistant/drafter GGUF (e.g. gemma-4-31B-it-assistant)
-  // to enable speculative decoding. Native-only.
+  // Optional: drafter GGUF to enable speculative decoding: an MTP assistant
+  // (e.g. gemma-4-31B-it-assistant), DFlash, or DSpark. Native-only.
   String? _draftPath;
+  // What _draftPath is. null on the web or for a file that is not GGUF.
+  FllamaDraftModelInfo? _draftInfo;
   Uint8List? _imageBytes;
   final TextEditingController _controller = TextEditingController();
   var _temperature = 0.5;
   var _topP = 1.0;
   int _maxTokens = 100;
   int _draftNMax = kDefaultDraftNMax;
+  double _draftPMin = kDefaultDraftPMin;
 
   String latestResultString = '';
   String latestResultJson = '';
@@ -100,7 +111,10 @@ class _MyAppState extends State<MyApp> {
       _mmprojPath = kSharedPrefs.getString(kMmprojPathKey);
       _modelPath = kSharedPrefs.getString(kModelPathKey);
       _draftPath = kSharedPrefs.getString(kDraftPathKey);
+      _draftInfo =
+          _draftPath == null ? null : fllamaDraftModelInfo(_draftPath!);
       _draftNMax = kSharedPrefs.getInt(kDraftNMaxKey) ?? kDefaultDraftNMax;
+      _draftPMin = kSharedPrefs.getDouble(kDraftPMinKey) ?? kDefaultDraftPMin;
     }
   }
 
@@ -184,11 +198,13 @@ class _MyAppState extends State<MyApp> {
                         const SizedBox(width: 8),
                         const Tooltip(
                           message:
-                              'Optional: an MTP assistant/drafter GGUF (e.g.\n'
-                              'gemma-4-31B-it-assistant) enables speculative\n'
-                              'decoding. Dense Gemma 4 targets only (12B/31B,\n'
-                              '26B-A4B). Keep the drafter at F16/Q8; do NOT use\n'
-                              'a Q8 KV cache.',
+                              'Optional: a drafter GGUF enables speculative\n'
+                              'decoding. The file picks the type:\n'
+                              '• MTP: e.g. gemma-4-31B-it-assistant, for dense\n'
+                              '  Gemma 4 targets (12B/31B, 26B-A4B). Keep the\n'
+                              '  drafter at F16/Q8; do NOT use a Q8 KV cache.\n'
+                              '• DFlash/DSpark: a drafter made for one target,\n'
+                              '  e.g. Qwen3-8B-DSpark for Qwen3-8B.',
                           child: Icon(Icons.bolt),
                         ),
                         if (_draftPath != null) ...[
@@ -199,10 +215,18 @@ class _MyAppState extends State<MyApp> {
                               style: textStyle,
                             ),
                           ),
+                          if (_draftInfo != null)
+                            Padding(
+                              padding: const EdgeInsets.only(left: 8.0),
+                              child: Chip(
+                                label: Text(_draftKindLabel(_draftInfo!)),
+                              ),
+                            ),
                           IconButton(
                             onPressed: () {
                               setState(() {
                                 _draftPath = null;
+                                _draftInfo = null;
                               });
                               kSharedPrefs.remove(kDraftPathKey);
                             },
@@ -218,12 +242,16 @@ class _MyAppState extends State<MyApp> {
                             message:
                                 'Maximum number of tokens the drafter proposes per round.\n'
                                 'Higher values reduce verification rounds but can waste more work\n'
-                                'after a rejected draft token. On Apple Silicon, 8–12 is often\n'
-                                'better than llama.cpp examples that use 3–4.',
+                                'after a rejected draft token.\n'
+                                '• MTP on Apple Silicon: 8–12 is often better than the 3–4 in\n'
+                                '  llama.cpp examples.\n'
+                                '• DFlash family: the slider stops at what the drafter can\n'
+                                '  propose, from its block size. For DSpark, 5 is a good start:\n'
+                                '  the drafter computes its whole block anyway.',
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Text('Draft tokens: $_draftNMax',
+                                Text('Draft tokens: $_effectiveDraftNMax',
                                     style: textStyle),
                                 const SizedBox(width: 4),
                                 const Icon(Icons.info),
@@ -233,11 +261,11 @@ class _MyAppState extends State<MyApp> {
                           const SizedBox(width: 8),
                           Flexible(
                             child: Slider.adaptive(
-                              label: 'Draft tokens: $_draftNMax',
-                              value: _draftNMax.toDouble(),
+                              label: 'Draft tokens: $_effectiveDraftNMax',
+                              value: _effectiveDraftNMax.toDouble(),
                               min: 1,
-                              max: 32,
-                              divisions: 31,
+                              max: _draftNMaxLimit.toDouble(),
+                              divisions: _draftNMaxLimit - 1,
                               onChanged: (newDraftNMax) {
                                 final value = newDraftNMax.round();
                                 setState(() {
@@ -245,6 +273,57 @@ class _MyAppState extends State<MyApp> {
                                 });
                                 kSharedPrefs.setInt(kDraftNMaxKey, value);
                               },
+                            ),
+                          ),
+                        ],
+                      ),
+                      Row(
+                        children: [
+                          Tooltip(
+                            message:
+                                'Drafting stops at the first token whose drafter probability\n'
+                                'is below this value. 0 turns it off.\n'
+                                '• MTP (Gemma 4 chat): 0.95–0.99 avoids slow, mostly\n'
+                                '  rejected long drafts.\n'
+                                '• DFlash family: use 0. A DSpark drafter without a confidence\n'
+                                '  head cannot use another value, so the slider is off.',
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                    _draftInfo?.lacksConfidenceHead ?? false
+                                        ? 'Draft min. probability: 0 '
+                                            '(no confidence head)'
+                                        : 'Draft min. probability: '
+                                            '${_draftPMin.toStringAsFixed(2)}',
+                                    style: textStyle),
+                                const SizedBox(width: 4),
+                                const Icon(Icons.info),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Slider.adaptive(
+                              label: _draftPMin.toStringAsFixed(2),
+                              value: _draftPMin,
+                              min: 0,
+                              max: 1,
+                              divisions: 100,
+                              onChanged: _draftInfo?.lacksConfidenceHead ??
+                                      false
+                                  ? null
+                                  : (newDraftPMin) {
+                                      // Snap to 2 decimals so the label matches
+                                      // the value that is sent.
+                                      final value =
+                                          (newDraftPMin * 100).round() / 100;
+                                      setState(() {
+                                        _draftPMin = value;
+                                      });
+                                      kSharedPrefs.setDouble(
+                                          kDraftPMinKey, value);
+                                    },
                             ),
                           ),
                         ],
@@ -682,6 +761,28 @@ class _MyAppState extends State<MyApp> {
   double get _displayTokensPerSecond =>
       _timingsPredictedPerSecond ?? _tokensPerSecond;
 
+  /// The most draft tokens the slider allows: the drafter's limit, or 32.
+  int get _draftNMaxLimit => math.max(2, _draftInfo?.maxDraftTokens ?? 32);
+
+  /// The saved value, lowered to the drafter's limit, as llama.cpp does.
+  int get _effectiveDraftNMax => math.min(_draftNMax, _draftNMaxLimit);
+
+  static String _draftKindLabel(FllamaDraftModelInfo info) {
+    final kind = switch (info.kind) {
+      FllamaDraftKind.mtp => 'MTP',
+      FllamaDraftKind.dflash => 'DFlash',
+      FllamaDraftKind.dflash2 => 'DFlash2',
+      FllamaDraftKind.dspark => 'DSpark',
+      FllamaDraftKind.lilicorr => 'Lilicorr',
+    };
+    final limit = info.maxDraftTokens;
+    return [
+      kind,
+      if (limit != null) 'up to $limit tokens',
+      if (info.lacksConfidenceHead) 'no confidence head',
+    ].join(' · ');
+  }
+
   String? get _draftTimingLabel {
     final draftN = _timings?['draft_n'];
     final accepted = _timings?['draft_n_accepted'];
@@ -830,14 +931,15 @@ class _MyAppState extends State<MyApp> {
       /* this seems to have no adverse effects in environments w/o GPU support, ex. Android and web */
       modelPath: kIsWeb ? _webModelPath : _modelPath!,
       mmprojPath: _mmprojPath,
-      // MTP speculative decoding (native-only). Ignored on web.
+      // Speculative decoding (native-only). Ignored on web.
       draftModelPath: kIsWeb ? null : _draftPath,
-      draftNMax: _draftNMax,
+      draftNMax: _effectiveDraftNMax,
       // Gemma 4 chat MTP is fragile with llama.cpp's default p_min=0.0:
       // high n_max blindly drafts low-confidence future tokens and can slow
-      // creative/agentic prompts dramatically. 0.99 kept math speedups while
-      // avoiding most regressions in local 12B chat sweeps.
-      draftPMin: _draftPath == null ? null : kDefaultDraftPMin,
+      // creative/agentic prompts dramatically. 0.99 (the default) kept math
+      // speedups while avoiding most regressions in local 12B chat sweeps.
+      // Picking a DFlash family drafter sets 0.
+      draftPMin: _draftPath == null ? null : _draftPMin,
       frequencyPenalty: 0.0,
       // Don't use below 1.1, LLMs without a repeat penalty
       // will repeat the same token.
@@ -1016,8 +1118,23 @@ class _MyAppState extends State<MyApp> {
       await kSharedPrefs.setString(kDraftPathKey, filePath);
     }
 
+    // A new drafter gets the values for its kind. The sliders change them.
+    final info = fllamaDraftModelInfo(filePath);
+    final limit = info?.maxDraftTokens;
+    final nMax = info == null || !info.isDflashFamily
+        ? kDefaultDraftNMax
+        : info.kind == FllamaDraftKind.dspark
+            ? math.min(_kDsparkDraftNMax, limit!)
+            : limit!;
+    final pMin = info == null || !info.isDflashFamily ? kDefaultDraftPMin : 0.0;
+    await kSharedPrefs.setInt(kDraftNMaxKey, nMax);
+    await kSharedPrefs.setDouble(kDraftPMinKey, pMin);
+
     setState(() {
       _draftPath = filePath;
+      _draftInfo = info;
+      _draftNMax = nMax;
+      _draftPMin = pMin;
     });
   }
 

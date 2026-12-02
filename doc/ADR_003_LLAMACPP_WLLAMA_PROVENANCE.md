@@ -1,6 +1,6 @@
 # ADR 003 — llama.cpp / wllama provenance
 
-Status: accepted (updated 2026-11-24)
+Status: accepted (updated 2026-12-02)
 
 This documents what fllama's native and web llama.cpp runtimes are made of and
 how to reproduce them. Keep it current whenever either runtime is refreshed.
@@ -23,12 +23,12 @@ fllama runs the same llama.cpp source two ways:
 Both use upstream llama.cpp
 
 ```text
-0b51bb2fed322bc884f96f98db340e2b0f6ea176  (2026-11-22, b12637)
-server: support /models/sse on single-model mode (#32398)
+63e22e63bce2ced463934c8a83f660bcc7534d69  (2026-11-29, b12846)
+webgpu: speed up prefill for flash_attn (#33192)
 ```
 
 with the patches in `patches/llama.cpp`. It is the llama.cpp pin of wllama
-`c875858`. The web bundle names its llama.cpp build `b12637-0b51bb2`.
+`eab61b0`. The web bundle names its llama.cpp build `b12846-63e22e6`.
 
 ---
 
@@ -37,8 +37,8 @@ with the patches in `patches/llama.cpp`. It is the llama.cpp pin of wllama
 ### 2a. wllama
 
 ```text
-ngxson/wllama c87585843be05973f1fd82b53d28659c45e1c41a (2026-11-23)
-hf space: list the LFS files without list_lfs_files(), it fails on the files of a rejected push (#377)
+ngxson/wllama eab61b0383f6d1995d4948e4f66e9059bc184af7 (2026-11-30)
+sync latest llama.cpp (#382)
 ```
 
 plus `web_build/wllama.patch`, the reproducible source of every fllama change
@@ -48,8 +48,8 @@ to wllama. The patch does not move the llama.cpp gitlink.
 
 ```text
 upstream: https://github.com/ggml-org/llama.cpp
-commit:   0b51bb2fed322bc884f96f98db340e2b0f6ea176
-build:    b12637 (git rev-list --count)
+commit:   63e22e63bce2ced463934c8a83f660bcc7534d69
+build:    b12846 (git rev-list --count)
 ```
 
 `src/llama.cpp` is an exact copy of that commit, with the patches in
@@ -58,7 +58,7 @@ build:    b12637 (git rev-list --count)
 patch files to its llama.cpp clone. `test/llama_cpp_pin_test.dart` checks
 that native and web pin one commit and that every patch is applied.
 
-Patches (2026-11-24):
+Patches (2026-12-02, unchanged since 2026-11-24):
 
 - `0001-mtmd-check-sched-reserve.patch`: llama.cpp PR 29150 (open). The patch
   now uses the scheduler shared by mtmd subcontexts. Without the check, an
@@ -133,6 +133,12 @@ Other native adaptations:
   the task gets it with `apply_chat_session` and the reader with
   `post_tasks(tasks, session)`, which parses tool calls from the stream;
 - the per-request template sets `server_chat_params` by field name;
+- a drafter GGUF picks the speculative type: architecture `dflash` is
+  `draft-dflash`, which runs DFlash, DFlash2, DSpark, and Lilicorr; any other
+  file is MTP. fllama reads the metadata itself because
+  `common_speculative_types_from_gguf()` aborts on a non-dflash file without
+  `<arch>.block_count`. A DSpark drafter without a confidence head gets
+  `p_min` 0, because llama.cpp does not load it with a higher value;
 - tokenizer-only loads use `LLAMA_LOAD_MODE_MMAP`; directly made
   `common_params` are CPU-postprocessed so batch and speculative thread
   counts do not keep the `-1` CLI sentinel.
@@ -197,7 +203,7 @@ docker run --rm -v "$PWD:/src" -v /tmp/fllama_web:/out -w /src \
 
 ---
 
-## 7. Native Decision API validation for this drop (2026-11-24)
+## 7. Native Decision API validation for the b12637 drop (2026-11-24)
 
 LFM3 D1 Omni 2B Q8_0 with its projector, macOS Metal (M4 Max), 8,192-token
 context. The nine-question text figure is the median of three warm calls.
