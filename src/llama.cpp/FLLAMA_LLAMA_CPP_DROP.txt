@@ -2,18 +2,16 @@ This vendored llama.cpp tree is upstream llama.cpp at the commit below, copied
 with rsync (doc/ADR_003_LLAMACPP_WLLAMA_PROVENANCE.md, section 6), with the
 patches in patches/llama.cpp applied.
 
-Source commit: 0b51bb2fed322bc884f96f98db340e2b0f6ea176
-Source subject: server: support /models/sse on single-model mode (#32398)
-Source date:   2026-11-22
-Build number:  b12637 (git rev-list --count HEAD)
+Source commit: 63e22e63bce2ced463934c8a83f660bcc7534d69
+Source subject: webgpu: speed up prefill for flash_attn (#33192)
+Source date:   2026-11-29
+Build number:  b12846 (git rev-list --count HEAD)
 
 Native and web use this exact upstream commit: it is the llama.cpp pin of
-wllama c875858 (web_build/wllama.json). tool/kiln/build_web.dart applies
+wllama eab61b0 (web_build/wllama.json). tool/kiln/build_web.dart applies
 patches/llama.cpp to its clone; test/llama_cpp_pin_test.dart checks both.
 
-The three local fixes are still needed. The mtmd patch now uses the shared
-backend scheduler and mtmd_format. The realtime and Metal patches still
-apply: realtime returns an error on context overflow, and Metal keeps its
-devices alive until the process exits.
+The three local fixes still apply without changes. This drop adds the
+Inkling 2 DSpark drafter (llama.cpp PR 32218).
 
-Previous drop: 7d7f02875 (b12211), wllama 6647c1e with fllama patches.
+Previous drop: 0b51bb2fe (b12637), wllama c875858 with fllama patches.
