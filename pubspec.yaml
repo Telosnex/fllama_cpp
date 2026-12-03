@@ -21,7 +21,7 @@ dependencies:
   # Native assets build hook dependencies
   hooks: ^2.2.0
   code_assets: ^2.2.0
-  kiln: ^1.0.0
+  kiln: ^1.0.1
   native_toolchain_cmake: ^0.3.2
   logging: ^1.3.0
   crypto: ^3.0.6

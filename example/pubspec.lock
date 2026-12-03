@@ -338,10 +338,10 @@ packages:
     dependency: transitive
     description:
       name: kiln
-      sha256: "728cae716f33ec9bcdb2f5ebb451f0b62b8322925899e541a98f41525819477f"
+      sha256: f9fb3ce28a5904fa73f03e1bef752a51c4432d63f3d0987a05feb73976836e02
       url: "https://pub.dev"
     source: hosted
-    version: "1.0.0"
+    version: "1.0.1"
   leak_tracker:
     dependency: transitive
     description:

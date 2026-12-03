@@ -3,6 +3,7 @@
 - Speculative decoding with DFlash family drafters: DFlash, DFlash2, DSpark, and Lilicorr, including the Inkling 2 DSpark drafter. fllama reads the type from the drafter GGUF; other files still run as MTP. The log names the type, for example `type=draft-dflash, head=DSpark`.
 - A DSpark drafter without a confidence head runs with `draftPMin` 0. llama.cpp does not load it with a higher value; fllama logs that it changed the value.
 - `fllamaDraftModelInfo(path)` returns the drafter type, the most tokens it can draft per step, and whether it lacks a confidence head. It reads only the metadata and tensor names. It returns null on the web.
+- Requires kiln 1.0.1. A hot-reload `flutter run` on a native device no longer fails installing web files: in an app without `web/`, or when the package sources differ from its web files.
 - Update llama.cpp to b12846 and wllama to `eab61b0`. Native and web still use the same llama.cpp commit.
 
 ## 1.3.1

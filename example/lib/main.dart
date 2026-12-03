@@ -208,11 +208,13 @@ class _MyAppState extends State<MyApp> {
                           child: Icon(Icons.bolt),
                         ),
                         if (_draftPath != null) ...[
-                          Padding(
-                            padding: const EdgeInsets.only(left: 8.0),
-                            child: SelectableText(
-                              _draftPath!,
-                              style: textStyle,
+                          Flexible(
+                            child: Padding(
+                              padding: const EdgeInsets.only(left: 8.0),
+                              child: SelectableText(
+                                _draftPath!,
+                                style: textStyle,
+                              ),
                             ),
                           ),
                           if (_draftInfo != null)
