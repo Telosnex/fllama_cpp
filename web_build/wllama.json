@@ -1,11 +1,11 @@
 {
   "repository": "https://github.com/ngxson/wllama.git",
-  "commit": "c87585843be05973f1fd82b53d28659c45e1c41a",
+  "commit": "eab61b0383f6d1995d4948e4f66e9059bc184af7",
   "patch": "web_build/wllama.patch",
   "llamaCpp": {
     "repository": "https://github.com/ggml-org/llama.cpp.git",
-    "commit": "0b51bb2fed322bc884f96f98db340e2b0f6ea176",
-    "version": "b12637-0b51bb2"
+    "commit": "63e22e63bce2ced463934c8a83f660bcc7534d69",
+    "version": "b12846-63e22e6"
   },
   "dawn": {
     "url": "https://github.com/google/dawn/releases/download/v20260317.182325/emdawnwebgpu_pkg-v20260317.182325.zip",

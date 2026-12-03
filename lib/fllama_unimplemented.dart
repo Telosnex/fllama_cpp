@@ -29,6 +29,9 @@ Future<bool> fllamaHasCudaGpu() async => false;
 /// GGUF files cannot be read on this platform.
 int? fllamaTrainedContextLength(String modelPath) => null;
 
+/// GGUF files cannot be read on this platform.
+FllamaDraftModelInfo? fllamaDraftModelInfo(String modelPath) => null;
+
 /// Runs plain completion of [FllamaInferenceRequest.input], with no chat
 /// template. Returns the request ID soon, for [fllamaCancelInference];
 /// [callback] gets the results. See [FllamaInferenceCallback].

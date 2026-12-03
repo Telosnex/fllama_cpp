@@ -19,7 +19,9 @@
 #include "llama.cpp/common/chat.h"
 #include "llama.cpp/common/common.h"
 #include "llama.cpp/common/sampling.h"
+#include "llama.cpp/common/speculative.h"
 #include "llama.cpp/ggml/include/ggml.h"
+#include "llama.cpp/ggml/include/gguf.h"
 #include "llama.cpp/include/llama.h"
 
 #include <algorithm>
@@ -182,6 +184,70 @@ static void fllama_copy_cstr(char * dst, size_t cap, const char * src) {
   std::snprintf(dst, cap, "%s", src ? src : "");
 }
 
+// What a drafter GGUF's metadata says about how to run it.
+class FllamaDraftInfo {
+public:
+  common_speculative_type type = COMMON_SPECULATIVE_TYPE_DRAFT_MTP;
+  // For the log only. The DFlash family head that llama.cpp will load.
+  std::string head = "MTP";
+  // True only when a DSpark drafter says it has no confidence head. llama.cpp
+  // treats a missing key as "has a head". Without a head, p_min > 0 makes
+  // the DSpark drafter throw at load.
+  bool lacks_confidence_head = false;
+};
+
+// Reads only metadata. Architecture "dflash" gets draft-dflash, which runs
+// every DFlash family drafter: llama.cpp picks DFlash, DFlash2, DSpark, or
+// Lilicorr from the loaded head (llama.cpp b12846). Any other file is MTP.
+// This matches llama.cpp's common_speculative_types_from_gguf(), which aborts
+// the process when a non-dflash file has no "<arch>.block_count" key. MTP is
+// the fallback for those files, so they don't need that check here.
+static FllamaDraftInfo fllama_read_draft_info(const std::string &path) {
+  FllamaDraftInfo info;
+  struct gguf_init_params gguf_params = {
+      /* .no_alloc = */ true,
+      /* .ctx      = */ nullptr,
+  };
+  gguf_context *ctx = gguf_init_from_file(path.c_str(), gguf_params);
+  if (!ctx) {
+    return info;
+  }
+  const int64_t arch_key = gguf_find_key(ctx, "general.architecture");
+  const bool is_dflash =
+      arch_key >= 0 && gguf_get_kv_type(ctx, arch_key) == GGUF_TYPE_STRING &&
+      std::strcmp(gguf_get_val_str(ctx, arch_key), "dflash") == 0;
+  if (is_dflash) {
+    info.type = COMMON_SPECULATIVE_TYPE_DRAFT_DFLASH;
+    // Same order as llama.cpp's head selection in src/models/dflash.cpp.
+    const bool has_markov_head = gguf_find_tensor(ctx, "markov_w1.weight") >= 0;
+    if (has_markov_head) {
+      info.head = "DSpark";
+    } else if (gguf_find_tensor(ctx, "selector_hidden.weight") >= 0) {
+      info.head = "DFlash2";
+    } else if (gguf_find_key(ctx, "lilicorr.hidden_size") >= 0) {
+      info.head = "Lilicorr";
+    } else {
+      info.head = "DFlash";
+    }
+    const int64_t conf_key = gguf_find_key(ctx, "dflash.has_confidence_head");
+    if (has_markov_head && conf_key >= 0) {
+      switch (gguf_get_kv_type(ctx, conf_key)) {
+      case GGUF_TYPE_BOOL:
+        info.lacks_confidence_head = !gguf_get_val_bool(ctx, conf_key);
+        break;
+      case GGUF_TYPE_STRING:
+        info.lacks_confidence_head =
+            std::strcmp(gguf_get_val_str(ctx, conf_key), "true") != 0;
+        break;
+      default:
+        break;
+      }
+    }
+  }
+  gguf_free(ctx);
+  return info;
+}
+
 static bool fllama_error_requires_backend_recreation(const std::string &msg) {
   // llama.cpp reports Metal command-buffer OOM / poisoned backend failures to
   // callers as a generic "Compute error.".  Once the backend is in that state,
@@ -299,20 +365,38 @@ common_params fllama_load_params(const fllama_inference_request &request) {
   // The image encoder follows the model: CPU only when no layer is on a GPU.
   params.mmproj_use_gpu = params.n_gpu_layers != 0;
 
-  // Multi-Token Prediction (MTP) speculative decoding. When a drafter/
-  // assistant GGUF is supplied (e.g. gemma-4-31B-it-assistant), wire it into
-  // common_params.speculative; server_context handles the shared-KV draft
-  // loop. Leave draft cache_type_k/v at their F16 defaults — Q8 KV cache was
-  // shown to collapse MTP draft acceptance (llama.cpp#23398).
+  // Speculative decoding with a separate drafter GGUF. The drafter's metadata
+  // picks the type, as llama-server does when --spec-type is not given:
+  // - MTP: a model with nextn layers, e.g. gemma-4-31B-it-assistant.
+  // - DFlash family (DFlash, DFlash2, DSpark, Lilicorr): architecture
+  //   "dflash".
+  // Any other file is MTP, the only type fllama used before detection.
+  // server_context loads the drafter and turns on hidden-state capture from
+  // the target for the DFlash family. Leave draft cache_type_k/v at their F16 defaults — Q8 KV cache was shown to collapse
+  // MTP draft acceptance (llama.cpp#23398).
   if (request.draft_model_path && strlen(request.draft_model_path) > 0) {
-    params.speculative.draft.mparams.path = request.draft_model_path;
-    params.speculative.types = { COMMON_SPECULATIVE_TYPE_DRAFT_MTP };
+    const std::string draft_path = request.draft_model_path;
+    params.speculative.draft.mparams.path = draft_path;
+    const FllamaDraftInfo draft = fllama_read_draft_info(draft_path);
+    const common_speculative_type spec_type = draft.type;
+    params.speculative.types = { spec_type };
     params.speculative.draft.n_max =
         request.draft_n_max > 0 ? request.draft_n_max : 3;
     if (request.draft_p_min >= 0.0f) {
       params.speculative.draft.p_min = request.draft_p_min;
     }
-    log_message("[fllama] MTP draft enabled: n_max=" +
+    // A DSpark drafter without a confidence head throws when p_min > 0.
+    // Use 0 so that the drafter loads.
+    if (draft.lacks_confidence_head && params.speculative.draft.p_min > 0.0f) {
+      log_message("[fllama] DSpark drafter has no confidence head: p_min " +
+                      std::to_string(params.speculative.draft.p_min) +
+                      " ignored, using 0.",
+                  request.dart_logger);
+      params.speculative.draft.p_min = 0.0f;
+    }
+    log_message("[fllama] Speculative draft enabled: type=" +
+                    common_speculative_type_to_str(spec_type) +
+                    ", head=" + draft.head + ", n_max=" +
                     std::to_string(params.speculative.draft.n_max) +
                     ", p_min=" +
                     std::to_string(params.speculative.draft.p_min),
