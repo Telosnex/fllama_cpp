@@ -1,0 +1,7 @@
+# CodeQL configuration for codeql.yml.
+name: fllama_cpp CodeQL
+
+# llama.cpp's web UI. fllama does not build it, and .pubignore keeps it out
+# of the package. Each llama.cpp update otherwise brings new alerts there.
+paths-ignore:
+  - src/llama.cpp/ui
