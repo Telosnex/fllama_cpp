@@ -216,6 +216,22 @@ EMSCRIPTEN_KEEPALIVE FFI_PLUGIN_EXPORT uint8_t fllama_has_vulkan_gpu(void);
 // no cuda pack. Computed once per process; it calls the GPU driver.
 EMSCRIPTEN_KEEPALIVE FFI_PLUGIN_EXPORT uint8_t fllama_has_cuda_gpu(void);
 
+// The capabilities of a model's chat template, as llama-server reports them
+// in "chat_template_caps" of GET /props: a JSON object such as
+// {"supports_tools": true, "supports_reasoning_effort": true,
+//  "reasoning_effort_levels": ["none", "low", "medium", "high"],
+//  "reasoning_effort_rejected": [], "supports_enable_thinking": false, ...}.
+// supports_enable_thinking comes from patches/llama.cpp/0004.
+// reasoning_effort_levels are the reasoning_effort values that change the
+// prompt, lowest first. A request with a rejected level fails.
+// [chat_template] replaces the model's template, as jinja_template does in a
+// request; NULL or "" uses the template in the GGUF file. Loads only the
+// vocabulary, and caches it as fllama_tokenize() does. Returns NULL if the
+// model or the template cannot be read. The string is allocated with the
+// Dart VM's allocator; the caller owns it and must free it.
+FFI_PLUGIN_EXPORT char *fllama_chat_template_info(const char *model_path,
+                                                  const char *chat_template);
+
 // GPU device information.
 // Returns the number of GPU devices (discrete and integrated) visible to
 // ggml/llama.cpp.

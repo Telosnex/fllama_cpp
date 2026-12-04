@@ -281,6 +281,64 @@ class FllamaDraftModelInfo {
       'lacksConfidenceHead: $lacksConfidenceHead)';
 }
 
+/// What a model's chat template supports, as llama-server reports it in
+/// `chat_template_caps` of GET /props. See `fllamaChatTemplateInfo`.
+class FllamaChatTemplateInfo {
+  /// The [OpenAiRequest.reasoningEffort] values that change the prompt,
+  /// lowest first, for example `[none, low, medium, high]`. Empty if the
+  /// template does not read a reasoning effort.
+  ///
+  /// `none` also turns thinking off, as `enableThinking: false` does. A
+  /// template that does not list it still accepts it.
+  final List<String> reasoningEffortLevels;
+
+  /// Levels that make the template fail. A request with one of them fails
+  /// with `invalid_request`.
+  final List<String> reasoningEffortRejected;
+
+  /// The other capabilities, by llama.cpp's name, for example
+  /// `supports_tools` and `supports_system_role`.
+  final Map<String, bool> flags;
+
+  const FllamaChatTemplateInfo({
+    this.reasoningEffortLevels = const [],
+    this.reasoningEffortRejected = const [],
+    this.flags = const {},
+  });
+
+  /// Reads the JSON object of `chat_template_caps`.
+  factory FllamaChatTemplateInfo.fromJson(Map<String, Object?> json) {
+    List<String> strings(Object? value) => [
+      if (value is List)
+        for (final item in value)
+          if (item is String) item,
+    ];
+    return FllamaChatTemplateInfo(
+      reasoningEffortLevels: strings(json['reasoning_effort_levels']),
+      reasoningEffortRejected: strings(json['reasoning_effort_rejected']),
+      flags: {
+        for (final MapEntry(:key, :value) in json.entries)
+          if (value is bool) key: value,
+      },
+    );
+  }
+
+  /// Whether the template reads `reasoning_effort` and renders at least two
+  /// levels differently.
+  bool get hasReasoningEffort => reasoningEffortLevels.isNotEmpty;
+
+  /// Whether [OpenAiRequest.enableThinking] changes the prompt: true for
+  /// Qwen 3.5 and Gemma 4, false for GPT-OSS and Inkling 2, which ignore it.
+  /// It shows only that the prompt changes, not that the model stops
+  /// thinking.
+  bool get hasThinkingSwitch => flags['supports_enable_thinking'] ?? false;
+
+  @override
+  String toString() =>
+      'FllamaChatTemplateInfo(reasoningEffortLevels: $reasoningEffortLevels, '
+      'reasoningEffortRejected: $reasoningEffortRejected, flags: $flags)';
+}
+
 class FllamaGpuMemoryInfo {
   final int deviceIndex;
   final int totalBytes;

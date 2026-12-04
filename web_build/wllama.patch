@@ -37,10 +37,19 @@ index 4fbef69..4063017 100644
  endif()
  
 diff --git a/cpp/glue.hpp b/cpp/glue.hpp
-index 1c0b84a..96c50e7 100644
+index 1c0b84a..3657b41 100644
 --- a/cpp/glue.hpp
 +++ b/cpp/glue.hpp
-@@ -670,6 +670,7 @@ struct glue_msg_systemone_res
+@@ -606,6 +606,8 @@ struct glue_msg_load_res
+   GLUE_FIELD(int, audio_output_rate)
+   GLUE_FIELD(int, audio_output_channels)
+   GLUE_FIELD(arr_str, audio_voices)
++  // fllama: llama-server's /props chat_template_caps, as JSON.
++  GLUE_FIELD(str, chat_template_caps)
+ };
+ 
+ /////////
+@@ -670,6 +672,7 @@ struct glue_msg_systemone_res
  {
    GLUE_HANDLER("sys1_res")
    GLUE_FIELD(bool, success)
@@ -49,7 +58,7 @@ index 1c0b84a..96c50e7 100644
  };
  
 diff --git a/cpp/wllama-context.h b/cpp/wllama-context.h
-index d742491..429b38f 100644
+index d742491..b0f615a 100644
 --- a/cpp/wllama-context.h
 +++ b/cpp/wllama-context.h
 @@ -593,6 +593,7 @@ struct wllama_context
@@ -108,7 +117,15 @@ index d742491..429b38f 100644
            dummy_files,
            chat_session);
        body = std::move(body_parsed);
-@@ -1403,70 +1440,89 @@ struct wllama_context
+@@ -1217,6 +1254,7 @@ struct wllama_context
+     res.audio_output_rate.value = server_meta.has_cap_tts ? mtmd_gen_audio_get_info(shared_mctx).sample_rate : 0;
+     res.audio_output_channels.value = server_meta.has_cap_tts ? mtmd_gen_audio_get_info(shared_mctx).n_channels : 0;
+     res.audio_voices.arr = server_meta.tts_voices;
++    res.chat_template_caps.value = server_meta.chat_template_caps.dump();
+     return res;
+   }
+ 
+@@ -1403,70 +1441,89 @@ struct wllama_context
      PARSE_REQ(glue_msg_systemone_req);
      glue_msg_systemone_res res;
  
@@ -240,7 +257,7 @@ index d742491..429b38f 100644
      return res;
    }
  
-@@ -1915,7 +1971,7 @@ struct wllama_context
+@@ -1915,7 +1972,7 @@ struct wllama_context
        {
          scores.push_back(dreq.scores[i_result++]);
        }
@@ -296,10 +313,22 @@ index 0474154..02f6657 100644
  {
    try
 diff --git a/src/glue/messages.ts b/src/glue/messages.ts
-index 8abb849..e425d33 100644
+index 8abb849..b16a73d 100644
 --- a/src/glue/messages.ts
 +++ b/src/glue/messages.ts
-@@ -686,6 +686,11 @@ export const GLUE_MESSAGE_PROTOTYPES: { [name: string]: GlueMessageProto } = {
+@@ -549,6 +549,11 @@ export const GLUE_MESSAGE_PROTOTYPES: { [name: string]: GlueMessageProto } = {
+         "type": "arr_str",
+         "name": "audio_voices",
+         "isNullable": false
++      },
++      {
++        "type": "str",
++        "name": "chat_template_caps",
++        "isNullable": false
+       }
+     ]
+   },
+@@ -686,6 +691,11 @@ export const GLUE_MESSAGE_PROTOTYPES: { [name: string]: GlueMessageProto } = {
          "name": "success",
          "isNullable": false
        },
@@ -311,7 +340,15 @@ index 8abb849..e425d33 100644
        {
          "type": "int",
          "name": "req_id",
-@@ -1194,6 +1199,7 @@ export interface GlueMsgSystemoneReq {
+@@ -1138,6 +1148,7 @@ export interface GlueMsgLoadRes {
+   audio_output_rate: number;
+   audio_output_channels: number;
+   audio_voices: string[];
++  chat_template_caps: string;
+ }
+ 
+ // struct glue_msg_completion_req
+@@ -1194,6 +1205,7 @@ export interface GlueMsgSystemoneReq {
  export interface GlueMsgSystemoneRes {
    _name: "sys1_res";
    success: boolean;

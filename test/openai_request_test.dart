@@ -22,6 +22,17 @@ void main() {
     expect(json, isNot(contains('chat_template_kwargs')));
   });
 
+  test('reasoningEffort is sent as OpenAI reasoning_effort', () {
+    final json = jsonDecode(
+      OpenAiRequest(modelPath: 'm', reasoningEffort: 'low').toJsonString(),
+    );
+    expect(json['reasoning_effort'], 'low');
+    expect(
+      jsonDecode(OpenAiRequest(modelPath: 'm').toJsonString()),
+      isNot(contains('reasoning_effort')),
+    );
+  });
+
   // Audit item 5: chat templates match a tool result to its call by id.
   test('a tool message sends tool_call_id', () {
     final json = jsonDecode(

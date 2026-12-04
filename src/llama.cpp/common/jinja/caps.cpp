@@ -115,6 +115,7 @@ std::map<std::string, bool> caps::to_map() const {
         {"supports_system_role", supports_system_role},
         {"supports_preserve_reasoning", supports_preserve_reasoning},
         {"supports_reasoning_effort", supports_reasoning_effort},
+        {"supports_enable_thinking", supports_enable_thinking},
         {"supports_object_arguments", supports_object_arguments},
     };
 }
@@ -563,6 +564,40 @@ caps caps_get(jinja::program & prog) {
             }
         }
     );
+
+    JJ_DEBUG("%s\n", ">>> Running capability check: enable_thinking");
+
+    // case: enable_thinking switches thinking; a template that ignores it renders the same prompt
+    {
+        const auto render = [&](bool enable_thinking) {
+            std::optional<std::string> rendered;
+            caps_try_execute(
+                prog,
+                [&]() {
+                    // messages
+                    return json::array({
+                        {
+                            {"role", "user"},
+                            {"content", "User message"}
+                        },
+                    });
+                },
+                [&](context & ctx) {
+                    ctx.set_val("enable_thinking", mk_val<value_bool>(enable_thinking));
+                },
+                nullptr, // tools_fn
+                [&](context &, bool success, value &, value &, const std::string & output) {
+                    if (success) {
+                        rendered = output;
+                    }
+                }
+            );
+            return rendered;
+        };
+        const auto on  = render(true);
+        const auto off = render(false);
+        result.supports_enable_thinking = on && off && *on != *off;
+    }
 
     JJ_DEBUG("%s\n", ">>> Running capability check: reasoning effort");
 

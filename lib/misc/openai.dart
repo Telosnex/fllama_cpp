@@ -135,6 +135,16 @@ class OpenAiRequest {
   /// null preserves the backend default.
   final bool? enableThinking;
 
+  /// OpenAI's `reasoning_effort`, for templates that read one, for example
+  /// GPT-OSS (`low`, `medium`, `high`) and Inkling 2 (`none` to `high`).
+  /// `fllamaChatTemplateInfo` lists the levels of a model.
+  ///
+  /// `none` also turns thinking off. A level that the template does not
+  /// render is ignored, and one that makes it fail fails the request with
+  /// `invalid_request`. null sends no effort: the template uses its own
+  /// default.
+  final String? reasoningEffort;
+
   /// Optional: path to a drafter GGUF to enable speculative decoding. The
   /// file's metadata picks MTP, DFlash, or DSpark. Native-only; ignored on web.
   final String? draftModelPath;
@@ -201,6 +211,7 @@ class OpenAiRequest {
       if (enableThinking != null) 'enable_thinking': enableThinking,
       if (enableThinking != null)
         'chat_template_kwargs': {'enable_thinking': enableThinking},
+      if (reasoningEffort != null) 'reasoning_effort': reasoningEffort,
     };
     return jsonEncode(json);
   }
@@ -247,6 +258,7 @@ class OpenAiRequest {
     this.logger,
     this.jinjaTemplate,
     this.enableThinking,
+    this.reasoningEffort,
     // Optional speculative drafter GGUF (native-only).
     this.draftModelPath,
     this.draftNMax,
