@@ -1,0 +1,78 @@
+From: fllama (not yet upstream)
+Subject: jinja : caps report whether enable_thinking changes the prompt
+
+common_chat_templates_support_enable_thinking reports whether the chat
+format has a reasoning section, not whether thinking can be turned off:
+it is true for GPT-OSS and Inkling 2, whose templates ignore
+enable_thinking. supports_enable_thinking renders one user turn with
+enable_thinking true and false and is true when the prompts differ.
+It is in /props chat_template_caps. Drop this patch if llama.cpp adds
+an equivalent.
+---
+diff --git a/common/jinja/caps.cpp b/common/jinja/caps.cpp
+index 1f967daf..6c6b050b 100644
+--- a/common/jinja/caps.cpp
++++ b/common/jinja/caps.cpp
+@@ -115,6 +115,7 @@ std::map<std::string, bool> caps::to_map() const {
+         {"supports_system_role", supports_system_role},
+         {"supports_preserve_reasoning", supports_preserve_reasoning},
+         {"supports_reasoning_effort", supports_reasoning_effort},
++        {"supports_enable_thinking", supports_enable_thinking},
+         {"supports_object_arguments", supports_object_arguments},
+     };
+ }
+@@ -564,6 +565,40 @@ caps caps_get(jinja::program & prog) {
+         }
+     );
+ 
++    JJ_DEBUG("%s\n", ">>> Running capability check: enable_thinking");
++
++    // case: enable_thinking switches thinking; a template that ignores it renders the same prompt
++    {
++        const auto render = [&](bool enable_thinking) {
++            std::optional<std::string> rendered;
++            caps_try_execute(
++                prog,
++                [&]() {
++                    // messages
++                    return json::array({
++                        {
++                            {"role", "user"},
++                            {"content", "User message"}
++                        },
++                    });
++                },
++                [&](context & ctx) {
++                    ctx.set_val("enable_thinking", mk_val<value_bool>(enable_thinking));
++                },
++                nullptr, // tools_fn
++                [&](context &, bool success, value &, value &, const std::string & output) {
++                    if (success) {
++                        rendered = output;
++                    }
++                }
++            );
++            return rendered;
++        };
++        const auto on  = render(true);
++        const auto off = render(false);
++        result.supports_enable_thinking = on && off && *on != *off;
++    }
++
+     JJ_DEBUG("%s\n", ">>> Running capability check: reasoning effort");
+ 
+     // case: reasoning effort level
+diff --git a/common/jinja/caps.h b/common/jinja/caps.h
+index f231309e..55a0aaa8 100644
+--- a/common/jinja/caps.h
++++ b/common/jinja/caps.h
+@@ -20,6 +20,9 @@ struct caps {
+     // supports reasoning effort levels
+     bool supports_reasoning_effort = false;
+ 
++    // enable_thinking = false renders a different prompt than true
++    bool supports_enable_thinking = false;
++
+     // reasoning effort levels the template renders distinctly, from lowest to highest
+     std::vector<std::string> reasoning_effort_levels;
+ 

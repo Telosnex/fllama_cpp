@@ -220,7 +220,8 @@ EMSCRIPTEN_KEEPALIVE FFI_PLUGIN_EXPORT uint8_t fllama_has_cuda_gpu(void);
 // in "chat_template_caps" of GET /props: a JSON object such as
 // {"supports_tools": true, "supports_reasoning_effort": true,
 //  "reasoning_effort_levels": ["none", "low", "medium", "high"],
-//  "reasoning_effort_rejected": [], ...}.
+//  "reasoning_effort_rejected": [], "supports_enable_thinking": false, ...}.
+// supports_enable_thinking comes from patches/llama.cpp/0004.
 // reasoning_effort_levels are the reasoning_effort values that change the
 // prompt, lowest first. A request with a rejected level fails.
 // [chat_template] replaces the model's template, as jinja_template does in a

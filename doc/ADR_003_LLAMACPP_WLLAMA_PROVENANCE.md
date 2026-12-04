@@ -58,7 +58,7 @@ build:    b12846 (git rev-list --count)
 patch files to its llama.cpp clone. `test/llama_cpp_pin_test.dart` checks
 that native and web pin one commit and that every patch is applied.
 
-Patches (2026-12-02, unchanged since 2026-11-24):
+Patches (2026-12-04):
 
 - `0001-mtmd-check-sched-reserve.patch`: llama.cpp PR 29150 (open). The patch
   now uses the scheduler shared by mtmd subcontexts. Without the check, an
@@ -71,6 +71,11 @@ Patches (2026-12-02, unchanged since 2026-11-24):
   list frees each device, and `ggml_metal_device_free` asserts that no Metal
   buffer exists. An app that exits with a loaded model aborts. The list is
   now never destroyed. Drop it when llama.cpp fixes it.
+- `0004-jinja-caps-supports-enable-thinking.patch`: the template caps report
+  `supports_enable_thinking`, true when `enable_thinking` false renders a
+  different prompt than true. llama.cpp's own check is true for any
+  template with a reasoning section, including GPT-OSS and Inkling 2, which
+  ignore `enable_thinking`. Drop it if llama.cpp adds an equivalent.
 
 ### 2c. Artifact fingerprints
 

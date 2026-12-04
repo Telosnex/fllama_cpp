@@ -327,6 +327,12 @@ class FllamaChatTemplateInfo {
   /// levels differently.
   bool get hasReasoningEffort => reasoningEffortLevels.isNotEmpty;
 
+  /// Whether [OpenAiRequest.enableThinking] changes the prompt: true for
+  /// Qwen 3.5 and Gemma 4, false for GPT-OSS and Inkling 2, which ignore it.
+  /// It shows only that the prompt changes, not that the model stops
+  /// thinking.
+  bool get hasThinkingSwitch => flags['supports_enable_thinking'] ?? false;
+
   @override
   String toString() =>
       'FllamaChatTemplateInfo(reasoningEffortLevels: $reasoningEffortLevels, '

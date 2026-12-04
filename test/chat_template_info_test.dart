@@ -7,6 +7,7 @@ void main() {
     final caps = FllamaChatTemplateInfo.fromJson({
       'supports_object_arguments': true,
       'supports_reasoning_effort': true,
+      'supports_enable_thinking': false,
       'supports_system_role': true,
       'supports_tools': true,
       'reasoning_effort_levels': [
@@ -29,6 +30,7 @@ void main() {
     ]);
     expect(caps.reasoningEffortRejected, isEmpty);
     expect(caps.hasReasoningEffort, isTrue);
+    expect(caps.hasThinkingSwitch, isFalse);
     expect(caps.flags['supports_tools'], isTrue);
     expect(caps.flags, isNot(contains('reasoning_effort_levels')));
   });
@@ -36,10 +38,12 @@ void main() {
   test('a template without effort levels', () {
     final caps = FllamaChatTemplateInfo.fromJson({
       'supports_reasoning_effort': false,
+      'supports_enable_thinking': true,
       'reasoning_effort_levels': <String>[],
       'reasoning_effort_rejected': <String>[],
     });
     expect(caps.hasReasoningEffort, isFalse);
+    expect(caps.hasThinkingSwitch, isTrue);
   });
 
   test('ignores values of the wrong type', () {

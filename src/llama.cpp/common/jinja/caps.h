@@ -20,6 +20,9 @@ struct caps {
     // supports reasoning effort levels
     bool supports_reasoning_effort = false;
 
+    // enable_thinking = false renders a different prompt than true
+    bool supports_enable_thinking = false;
+
     // reasoning effort levels the template renders distinctly, from lowest to highest
     std::vector<std::string> reasoning_effort_levels;
 
