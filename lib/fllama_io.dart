@@ -1,3 +1,4 @@
+export 'io/fllama_io_chat_template.dart';
 export 'io/fllama_io_gguf.dart';
 export 'io/fllama_io_decision.dart';
 export 'io/fllama_io_gpu.dart';

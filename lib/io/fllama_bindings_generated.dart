@@ -288,6 +288,42 @@ class FllamaBindings {
   late final _fllama_has_cuda_gpu = _fllama_has_cuda_gpuPtr
       .asFunction<int Function()>();
 
+  /// The capabilities of a model's chat template, as llama-server reports them
+  /// in "chat_template_caps" of GET /props: a JSON object such as
+  /// {"supports_tools": true, "supports_reasoning_effort": true,
+  /// "reasoning_effort_levels": ["none", "low", "medium", "high"],
+  /// "reasoning_effort_rejected": [], ...}.
+  /// reasoning_effort_levels are the reasoning_effort values that change the
+  /// prompt, lowest first. A request with a rejected level fails.
+  /// [chat_template] replaces the model's template, as jinja_template does in a
+  /// request; NULL or "" uses the template in the GGUF file. Loads only the
+  /// vocabulary, and caches it as fllama_tokenize() does. Returns NULL if the
+  /// model or the template cannot be read. The string is allocated with the
+  /// Dart VM's allocator; the caller owns it and must free it.
+  ffi.Pointer<ffi.Char> fllama_chat_template_caps(
+    ffi.Pointer<ffi.Char> model_path,
+    ffi.Pointer<ffi.Char> chat_template,
+  ) {
+    return _fllama_chat_template_caps(model_path, chat_template);
+  }
+
+  late final _fllama_chat_template_capsPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Pointer<ffi.Char> Function(
+            ffi.Pointer<ffi.Char>,
+            ffi.Pointer<ffi.Char>,
+          )
+        >
+      >('fllama_chat_template_caps');
+  late final _fllama_chat_template_caps = _fllama_chat_template_capsPtr
+      .asFunction<
+        ffi.Pointer<ffi.Char> Function(
+          ffi.Pointer<ffi.Char>,
+          ffi.Pointer<ffi.Char>,
+        )
+      >();
+
   /// GPU device information.
   /// Returns the number of GPU devices (discrete and integrated) visible to
   /// ggml/llama.cpp.

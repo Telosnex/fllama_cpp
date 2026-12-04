@@ -281,6 +281,58 @@ class FllamaDraftModelInfo {
       'lacksConfidenceHead: $lacksConfidenceHead)';
 }
 
+/// What a model's chat template supports, as llama-server reports it in
+/// `chat_template_caps` of GET /props. See `fllamaChatTemplateCaps`.
+class FllamaChatTemplateCaps {
+  /// The [OpenAiRequest.reasoningEffort] values that change the prompt,
+  /// lowest first, for example `[none, low, medium, high]`. Empty if the
+  /// template does not read a reasoning effort.
+  ///
+  /// `none` also turns thinking off, as `enableThinking: false` does. A
+  /// template that does not list it still accepts it.
+  final List<String> reasoningEffortLevels;
+
+  /// Levels that make the template fail. A request with one of them fails
+  /// with `invalid_request`.
+  final List<String> reasoningEffortRejected;
+
+  /// The other capabilities, by llama.cpp's name, for example
+  /// `supports_tools` and `supports_system_role`.
+  final Map<String, bool> flags;
+
+  const FllamaChatTemplateCaps({
+    this.reasoningEffortLevels = const [],
+    this.reasoningEffortRejected = const [],
+    this.flags = const {},
+  });
+
+  /// Reads the JSON object of `chat_template_caps`.
+  factory FllamaChatTemplateCaps.fromJson(Map<String, Object?> json) {
+    List<String> strings(Object? value) => [
+      if (value is List)
+        for (final item in value)
+          if (item is String) item,
+    ];
+    return FllamaChatTemplateCaps(
+      reasoningEffortLevels: strings(json['reasoning_effort_levels']),
+      reasoningEffortRejected: strings(json['reasoning_effort_rejected']),
+      flags: {
+        for (final MapEntry(:key, :value) in json.entries)
+          if (value is bool) key: value,
+      },
+    );
+  }
+
+  /// Whether the template reads `reasoning_effort` and renders at least two
+  /// levels differently.
+  bool get hasReasoningEffort => reasoningEffortLevels.isNotEmpty;
+
+  @override
+  String toString() =>
+      'FllamaChatTemplateCaps(reasoningEffortLevels: $reasoningEffortLevels, '
+      'reasoningEffortRejected: $reasoningEffortRejected, flags: $flags)';
+}
+
 class FllamaGpuMemoryInfo {
   final int deviceIndex;
   final int totalBytes;

@@ -1,3 +1,8 @@
+## 1.4.0
+
+- `OpenAiRequest.reasoningEffort` sends OpenAI's `reasoning_effort`, on native and web. llama.cpp passes it to chat templates that read one, such as GPT-OSS and Inkling 2. `none` also turns thinking off. A level that makes the template fail fails the request with `invalid_request`.
+- `fllamaChatTemplateCaps(path, {jinjaTemplate})` returns what a model's chat template supports, as llama-server reports it in `/props`: the reasoning effort levels it renders, lowest first, the levels it rejects, and flags such as `supports_tools`. It loads only the vocabulary. It returns null on the web.
+
 ## 1.3.2
 
 - Speculative decoding with DFlash family drafters: DFlash, DFlash2, DSpark, and Lilicorr, including the Inkling 2 DSpark drafter. fllama reads the type from the drafter GGUF; other files still run as MTP. The log names the type, for example `type=draft-dflash, head=DSpark`.

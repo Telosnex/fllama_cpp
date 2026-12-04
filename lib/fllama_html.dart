@@ -43,6 +43,13 @@ int? fllamaTrainedContextLength(String modelPath) => null;
 /// On the web, model files are not on a file system that Dart can read.
 FllamaDraftModelInfo? fllamaDraftModelInfo(String modelPath) => null;
 
+/// Not available on the web yet: wllama does not report the template's
+/// capabilities. A request with [OpenAiRequest.reasoningEffort] still works.
+Future<FllamaChatTemplateCaps?> fllamaChatTemplateCaps(
+  String modelPath, {
+  String? jinjaTemplate,
+}) async => null;
+
 // Keep in sync with fllama_inference_request.dart to pass correctly from Dart to JS
 extension type _JSFllamaInferenceRequest._(JSObject _) implements JSObject {
   external factory _JSFllamaInferenceRequest({

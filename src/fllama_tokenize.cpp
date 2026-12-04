@@ -1,5 +1,6 @@
 #include "fllama_tokenize.h"
 #include "fllama_backends.h"
+#include "fllama_internal.h"
 
 #include <cstdint>
 #include <cstring>
@@ -9,6 +10,7 @@
 #include <unordered_map>
 
 #include "llama.cpp/common/base64.hpp"
+#include "llama.cpp/common/chat.h"
 #include "llama.cpp/common/common.h"
 #include "llama.cpp/common/sampling.h"
 #include "llama.cpp/ggml/include/ggml.h"
@@ -46,6 +48,27 @@ size_t fllama_tokenize(struct fllama_tokenize_request request) {
                                      true);  // parse special tokens
   if (r == INT32_MIN) return static_cast<size_t>(-1);
   return static_cast<size_t>(r < 0 ? -static_cast<int64_t>(r) : r);
+}
+
+FFI_PLUGIN_EXPORT extern "C" char *
+fllama_chat_template_caps(const char *model_path, const char *chat_template) {
+  if (model_path == nullptr || *model_path == '\0') return nullptr;
+  fllama_backends_init_once();
+  // Also leaves out the lines that the template checks log.
+  fllama_thread_log_scope silence(
+      [](enum ggml_log_level, const char *) { return true; });
+  const auto model = _get_or_load_model(model_path);
+  if (!model) return nullptr;
+  try {
+    // As llama-server and fllama_inference() build them: the GGUF's
+    // template and its tool_use template, or the replacement.
+    const auto tmpls = common_chat_templates_init(
+        model.get(), chat_template != nullptr ? chat_template : "");
+    return fllama_dart_string(
+        common_chat_templates_get_caps(tmpls.get()).dump());
+  } catch (const std::exception &) {
+    return nullptr;
+  }
 }
 
 struct ModelCacheEntry {
