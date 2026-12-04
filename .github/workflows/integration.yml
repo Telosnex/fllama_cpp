@@ -370,6 +370,12 @@ jobs:
           enableCrossOsArchive: true
           fail-on-cache-miss: true
       - uses: Telosnex/telosnex_ci_tools/actions/setup-flutter@c3a786b32e7080770fad75d56fb6a0c43755ed1f # v0.5.27
+      # The NDK of example/android/app/build.gradle, from the Actions cache:
+      # the runner image does not have it, and Gradle's own download has no
+      # retry (a truncated zip failed this job on 2026-12-04).
+      - uses: Telosnex/telosnex_ci_tools/actions/android-ndk@c3a786b32e7080770fad75d56fb6a0c43755ed1f # v0.5.27
+        with:
+          app: example
       # Built before the emulator boots: Gradle and the emulator share the 4
       # CPUs (the build took 12 min beside the API 37.0 emulator, 6 min on
       # API 35). The build in the test step is then incremental.

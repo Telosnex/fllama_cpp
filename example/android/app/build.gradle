@@ -25,8 +25,8 @@ if (flutterVersionName == null) {
 android {
     namespace "com.example.fllama_example"
     compileSdkVersion flutter.compileSdkVersion
-    // 2025-04-08:
-    // Avoid Your project is configured with Android NDK 26.3.11579264, but the following plugin(s) depend on a different Android NDK version:...(8 or so)
+    // The NDK of the Telosnex app. CI installs it (actions/android-ndk) and
+    // Upstream watch reads it (.github/upstream.yaml).
     ndkVersion "28.2.13676358"
 
     compileOptions {

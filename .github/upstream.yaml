@@ -14,3 +14,8 @@ sources:
     branch: https://github.com/ggml-org/llama.cpp
     pin: {file: web_build/wllama.json, pattern: '"llamaCpp":\s*\{[^}]*?"commit":\s*"([0-9a-f]{40})"'}
     lag_days: 30
+  # The NDK of the example app. CI installs this version
+  # (actions/android-ndk). The Telosnex app pins the same one.
+  - name: Android NDK
+    android-sdk: ndk
+    pin: {file: example/android/app/build.gradle, pattern: '^\s*ndkVersion "([0-9.]+)"'}
