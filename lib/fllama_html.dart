@@ -43,12 +43,32 @@ int? fllamaTrainedContextLength(String modelPath) => null;
 /// On the web, model files are not on a file system that Dart can read.
 FllamaDraftModelInfo? fllamaDraftModelInfo(String modelPath) => null;
 
-/// Not available on the web yet: wllama does not report the template's
-/// capabilities. A request with [OpenAiRequest.reasoningEffort] still works.
-Future<FllamaChatTemplateCaps?> fllamaChatTemplateCaps(
+@JS('fllamaChatTemplateInfoJs')
+external JSString? _fllamaChatTemplateInfoJs(String modelPath);
+
+/// What the chat template of [modelPath] supports, as llama-server reports
+/// it. On the web it is known only after the model has been loaded in this
+/// page, for example by a chat request; before that it is null. It does not
+/// load the model, which would unload the model of a running chat.
+///
+/// null with a [jinjaTemplate]: the web runtime knows only the GGUF's
+/// template.
+Future<FllamaChatTemplateInfo?> fllamaChatTemplateInfo(
   String modelPath, {
   String? jinjaTemplate,
-}) async => null;
+}) async {
+  if (jinjaTemplate != null) return null;
+  await loadFllamaWebRuntime();
+  final json = _fllamaChatTemplateInfoJs(modelPath)?.toDart;
+  if (json == null) return null;
+  try {
+    final decoded = jsonDecode(json);
+    if (decoded is! Map<String, Object?>) return null;
+    return FllamaChatTemplateInfo.fromJson(decoded);
+  } on FormatException {
+    return null;
+  }
+}
 
 // Keep in sync with fllama_inference_request.dart to pass correctly from Dart to JS
 extension type _JSFllamaInferenceRequest._(JSObject _) implements JSObject {

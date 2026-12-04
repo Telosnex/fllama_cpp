@@ -51,7 +51,7 @@ size_t fllama_tokenize(struct fllama_tokenize_request request) {
 }
 
 FFI_PLUGIN_EXPORT extern "C" char *
-fllama_chat_template_caps(const char *model_path, const char *chat_template) {
+fllama_chat_template_info(const char *model_path, const char *chat_template) {
   if (model_path == nullptr || *model_path == '\0') return nullptr;
   fllama_backends_init_once();
   // Also leaves out the lines that the template checks log.

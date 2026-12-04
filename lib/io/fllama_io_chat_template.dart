@@ -16,7 +16,7 @@ import 'package:fllama_cpp/io/fllama_io_helpers.dart';
 ///
 /// It loads only the vocabulary, not the weights, and keeps it for 30 s, as
 /// `fllamaTokenize` does. It runs on a helper isolate.
-Future<FllamaChatTemplateCaps?> fllamaChatTemplateCaps(
+Future<FllamaChatTemplateInfo?> fllamaChatTemplateInfo(
   String modelPath, {
   String? jinjaTemplate,
 }) {
@@ -27,11 +27,11 @@ Future<FllamaChatTemplateCaps?> fllamaChatTemplateCaps(
         : stringToPointerChar(jinjaTemplate);
     Pointer<Char> result = nullptr;
     try {
-      result = fllamaBindings.fllama_chat_template_caps(path, template);
+      result = fllamaBindings.fllama_chat_template_info(path, template);
       if (result == nullptr) return null;
       final json = jsonDecode(result.cast<Utf8>().toDartString());
       if (json is! Map<String, Object?>) return null;
-      return FllamaChatTemplateCaps.fromJson(json);
+      return FllamaChatTemplateInfo.fromJson(json);
     } on FormatException {
       return null;
     } finally {

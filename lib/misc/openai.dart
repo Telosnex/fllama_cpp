@@ -137,7 +137,7 @@ class OpenAiRequest {
 
   /// OpenAI's `reasoning_effort`, for templates that read one, for example
   /// GPT-OSS (`low`, `medium`, `high`) and Inkling 2 (`none` to `high`).
-  /// `fllamaChatTemplateCaps` lists the levels of a model.
+  /// `fllamaChatTemplateInfo` lists the levels of a model.
   ///
   /// `none` also turns thinking off. A level that the template does not
   /// render is ignored, and one that makes it fail fails the request with

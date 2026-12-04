@@ -3,8 +3,8 @@ import 'package:test/test.dart';
 
 void main() {
   test('reads chat_template_caps as llama-server reports it', () {
-    // fllama_chat_template_caps of Inkling-2-Mini-UD-Q4_K_M (b12846).
-    final caps = FllamaChatTemplateCaps.fromJson({
+    // fllama_chat_template_info of Inkling-2-Mini-UD-Q4_K_M (b12846).
+    final caps = FllamaChatTemplateInfo.fromJson({
       'supports_object_arguments': true,
       'supports_reasoning_effort': true,
       'supports_system_role': true,
@@ -34,7 +34,7 @@ void main() {
   });
 
   test('a template without effort levels', () {
-    final caps = FllamaChatTemplateCaps.fromJson({
+    final caps = FllamaChatTemplateInfo.fromJson({
       'supports_reasoning_effort': false,
       'reasoning_effort_levels': <String>[],
       'reasoning_effort_rejected': <String>[],
@@ -43,7 +43,7 @@ void main() {
   });
 
   test('ignores values of the wrong type', () {
-    final caps = FllamaChatTemplateCaps.fromJson({
+    final caps = FllamaChatTemplateInfo.fromJson({
       'reasoning_effort_levels': ['low', 3, null, 'high'],
       'reasoning_effort_rejected': 'max',
       'supports_tools': 'yes',

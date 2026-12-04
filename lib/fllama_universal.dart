@@ -282,8 +282,8 @@ class FllamaDraftModelInfo {
 }
 
 /// What a model's chat template supports, as llama-server reports it in
-/// `chat_template_caps` of GET /props. See `fllamaChatTemplateCaps`.
-class FllamaChatTemplateCaps {
+/// `chat_template_caps` of GET /props. See `fllamaChatTemplateInfo`.
+class FllamaChatTemplateInfo {
   /// The [OpenAiRequest.reasoningEffort] values that change the prompt,
   /// lowest first, for example `[none, low, medium, high]`. Empty if the
   /// template does not read a reasoning effort.
@@ -300,20 +300,20 @@ class FllamaChatTemplateCaps {
   /// `supports_tools` and `supports_system_role`.
   final Map<String, bool> flags;
 
-  const FllamaChatTemplateCaps({
+  const FllamaChatTemplateInfo({
     this.reasoningEffortLevels = const [],
     this.reasoningEffortRejected = const [],
     this.flags = const {},
   });
 
   /// Reads the JSON object of `chat_template_caps`.
-  factory FllamaChatTemplateCaps.fromJson(Map<String, Object?> json) {
+  factory FllamaChatTemplateInfo.fromJson(Map<String, Object?> json) {
     List<String> strings(Object? value) => [
       if (value is List)
         for (final item in value)
           if (item is String) item,
     ];
-    return FllamaChatTemplateCaps(
+    return FllamaChatTemplateInfo(
       reasoningEffortLevels: strings(json['reasoning_effort_levels']),
       reasoningEffortRejected: strings(json['reasoning_effort_rejected']),
       flags: {
@@ -329,7 +329,7 @@ class FllamaChatTemplateCaps {
 
   @override
   String toString() =>
-      'FllamaChatTemplateCaps(reasoningEffortLevels: $reasoningEffortLevels, '
+      'FllamaChatTemplateInfo(reasoningEffortLevels: $reasoningEffortLevels, '
       'reasoningEffortRejected: $reasoningEffortRejected, flags: $flags)';
 }
 

@@ -1,7 +1,7 @@
 ## 1.4.0
 
 - `OpenAiRequest.reasoningEffort` sends OpenAI's `reasoning_effort`, on native and web. llama.cpp passes it to chat templates that read one, such as GPT-OSS and Inkling 2. `none` also turns thinking off. A level that makes the template fail fails the request with `invalid_request`.
-- `fllamaChatTemplateCaps(path, {jinjaTemplate})` returns what a model's chat template supports, as llama-server reports it in `/props`: the reasoning effort levels it renders, lowest first, the levels it rejects, and flags such as `supports_tools`. It loads only the vocabulary. It returns null on the web.
+- `fllamaChatTemplateInfo(path, {jinjaTemplate})` returns what a model's chat template supports, as llama-server reports it in `/props`: the reasoning effort levels it renders, lowest first, the levels it rejects, and flags such as `supports_tools`. On native it loads only the vocabulary. On the web it is known once the model has been loaded in the page, for example by a chat request, and is null before that; the web runtime reports it at load (`web_build/wllama.patch`).
 
 ## 1.3.2
 

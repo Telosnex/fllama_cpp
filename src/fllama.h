@@ -228,7 +228,7 @@ EMSCRIPTEN_KEEPALIVE FFI_PLUGIN_EXPORT uint8_t fllama_has_cuda_gpu(void);
 // vocabulary, and caches it as fllama_tokenize() does. Returns NULL if the
 // model or the template cannot be read. The string is allocated with the
 // Dart VM's allocator; the caller owns it and must free it.
-FFI_PLUGIN_EXPORT char *fllama_chat_template_caps(const char *model_path,
+FFI_PLUGIN_EXPORT char *fllama_chat_template_info(const char *model_path,
                                                   const char *chat_template);
 
 // GPU device information.

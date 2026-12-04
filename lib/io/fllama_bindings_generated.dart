@@ -300,14 +300,14 @@ class FllamaBindings {
   /// vocabulary, and caches it as fllama_tokenize() does. Returns NULL if the
   /// model or the template cannot be read. The string is allocated with the
   /// Dart VM's allocator; the caller owns it and must free it.
-  ffi.Pointer<ffi.Char> fllama_chat_template_caps(
+  ffi.Pointer<ffi.Char> fllama_chat_template_info(
     ffi.Pointer<ffi.Char> model_path,
     ffi.Pointer<ffi.Char> chat_template,
   ) {
-    return _fllama_chat_template_caps(model_path, chat_template);
+    return _fllama_chat_template_info(model_path, chat_template);
   }
 
-  late final _fllama_chat_template_capsPtr =
+  late final _fllama_chat_template_infoPtr =
       _lookup<
         ffi.NativeFunction<
           ffi.Pointer<ffi.Char> Function(
@@ -315,8 +315,8 @@ class FllamaBindings {
             ffi.Pointer<ffi.Char>,
           )
         >
-      >('fllama_chat_template_caps');
-  late final _fllama_chat_template_caps = _fllama_chat_template_capsPtr
+      >('fllama_chat_template_info');
+  late final _fllama_chat_template_info = _fllama_chat_template_infoPtr
       .asFunction<
         ffi.Pointer<ffi.Char> Function(
           ffi.Pointer<ffi.Char>,

@@ -90,6 +90,10 @@ All are in `web_build/wllama.patch`. Upstream wllama has had request IDs,
   `jinja_template`, as in native fllama, without the template being part of
   the loaded model: requests with and without tools share one server
   context. A template that does not render falls back to ChatML.
+- **Chat template info at load.** The load result has a
+  `chat_template_caps` field: llama-server's `/props` `chat_template_caps`
+  as JSON, including the reasoning effort levels. `fllamaChatTemplateInfo`
+  returns it on the web after the model has loaded.
 - **Load in the same worker.** `wllama_unload` (a JSPI / Asyncify export)
   frees the model and its context; with `Wllama.reuseWorker`, a second
   `loadModel()` unloads and loads in the same worker

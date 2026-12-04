@@ -33,7 +33,7 @@ int? fllamaTrainedContextLength(String modelPath) => null;
 FllamaDraftModelInfo? fllamaDraftModelInfo(String modelPath) => null;
 
 /// GGUF files cannot be read on this platform.
-Future<FllamaChatTemplateCaps?> fllamaChatTemplateCaps(
+Future<FllamaChatTemplateInfo?> fllamaChatTemplateInfo(
   String modelPath, {
   String? jinjaTemplate,
 }) async => null;
