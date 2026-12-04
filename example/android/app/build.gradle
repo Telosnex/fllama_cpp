@@ -25,9 +25,9 @@ if (flutterVersionName == null) {
 android {
     namespace "com.example.fllama_example"
     compileSdkVersion flutter.compileSdkVersion
-    // The NDK of the Telosnex app. CI installs it (actions/android-ndk) and
-    // Upstream watch reads it (.github/upstream.yaml).
-    ndkVersion "28.2.13676358"
+    // The NDK of the Telosnex app, on GitHub's ubuntu-24.04 image (CI checks
+    // with actions/android-ndk). Upstream watch reads it (.github/upstream.yaml).
+    ndkVersion "30.0.16248370"
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
