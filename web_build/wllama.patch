@@ -312,6 +312,13 @@ index 0474154..02f6657 100644
  extern "C" const char *wllama_exit()
  {
    try
+diff --git a/llama.cpp b/llama.cpp
+index 63e22e6..8e821c7 160000
+--- a/llama.cpp
++++ b/llama.cpp
+@@ -1 +1 @@
+-Subproject commit 63e22e63bce2ced463934c8a83f660bcc7534d69
++Subproject commit 8e821c7292c94a291e9b8e8ae4b4bf0debcb0e5b
 diff --git a/src/glue/messages.ts b/src/glue/messages.ts
 index 8abb849..b16a73d 100644
 --- a/src/glue/messages.ts

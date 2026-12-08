@@ -278,6 +278,32 @@ static std::string error_type_of_server_error(const json &e,
 
 // ── Load-time params ─────────────────────────────────────────────────────────
 
+// The number of MTP (nextn) layers in the model's GGUF, from
+// "<arch>.nextn_predict_layers". 0 when the key is missing or the file does
+// not open. Reads only metadata.
+static uint32_t fllama_read_nextn_layers(const std::string &path) {
+  struct gguf_init_params gguf_params = {
+      /* .no_alloc = */ true,
+      /* .ctx      = */ nullptr,
+  };
+  gguf_context *ctx = gguf_init_from_file(path.c_str(), gguf_params);
+  if (!ctx) {
+    return 0;
+  }
+  uint32_t layers = 0;
+  const int64_t arch_key = gguf_find_key(ctx, "general.architecture");
+  if (arch_key >= 0 && gguf_get_kv_type(ctx, arch_key) == GGUF_TYPE_STRING) {
+    const std::string key =
+        std::string(gguf_get_val_str(ctx, arch_key)) + ".nextn_predict_layers";
+    const int64_t nextn_key = gguf_find_key(ctx, key.c_str());
+    if (nextn_key >= 0 && gguf_get_kv_type(ctx, nextn_key) == GGUF_TYPE_UINT32) {
+      layers = gguf_get_val_u32(ctx, nextn_key);
+    }
+  }
+  gguf_free(ctx);
+  return layers;
+}
+
 common_params fllama_load_params(const fllama_inference_request &request) {
   common_params params;
   params.model.path       = request.model_path;
@@ -374,10 +400,27 @@ common_params fllama_load_params(const fllama_inference_request &request) {
   // server_context loads the drafter and turns on hidden-state capture from
   // the target for the DFlash family. Leave draft cache_type_k/v at their F16 defaults — Q8 KV cache was shown to collapse
   // MTP draft acceptance (llama.cpp#23398).
-  if (request.draft_model_path && strlen(request.draft_model_path) > 0) {
+  // A draft path equal to the model path uses the model's own MTP head
+  // (nextn layers, e.g. Unsloth's Qwen4 GGUFs). llama.cpp then makes the MTP
+  // context against the target model, as llama-server does with
+  // --spec-type draft-mtp and no -md. No second copy of the weights loads.
+  const bool draft_requested =
+      request.draft_model_path && strlen(request.draft_model_path) > 0;
+  const bool builtin_mtp = draft_requested && request.model_path &&
+                           strcmp(request.draft_model_path, request.model_path) == 0;
+  if (builtin_mtp && fllama_read_nextn_layers(request.model_path) == 0) {
+    log_message("[fllama] Built-in MTP requested, but the model has no MTP "
+                "layers: speculative decoding is off.",
+                request.dart_logger);
+  } else if (draft_requested) {
     const std::string draft_path = request.draft_model_path;
-    params.speculative.draft.mparams.path = draft_path;
-    const FllamaDraftInfo draft = fllama_read_draft_info(draft_path);
+    FllamaDraftInfo draft;
+    if (builtin_mtp) {
+      draft.head = "MTP (built in)";
+    } else {
+      params.speculative.draft.mparams.path = draft_path;
+      draft = fllama_read_draft_info(draft_path);
+    }
     const common_speculative_type spec_type = draft.type;
     params.speculative.types = { spec_type };
     params.speculative.draft.n_max =
@@ -561,8 +604,8 @@ static void run_inference_body(const fllama_inference_request &request,
     // fllama's <img> tags. Use them or image_url parts, not both: the
     // images must be in the order of their markers.
     if (fllama_prompt_contains_image(prompt)) {
-      const char * media_marker = get_media_marker();
-      auto img = fllama_extract_images(prompt, media_marker);
+      const std::string media_marker = get_media_marker();
+      auto img = fllama_extract_images(prompt, media_marker.c_str());
       prompt = std::move(img.text_with_markers);
       for (auto &fb : img.file_bytes)
         files.push_back(std::move(fb));

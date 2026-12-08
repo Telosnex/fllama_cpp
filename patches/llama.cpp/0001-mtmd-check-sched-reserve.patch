@@ -8,7 +8,7 @@ this on iOS Safari. Drop this patch when llama.cpp has the PR.
 diff --git a/tools/mtmd/mtmd-subcontext.cpp b/tools/mtmd/mtmd-subcontext.cpp
 --- a/tools/mtmd/mtmd-subcontext.cpp
 +++ b/tools/mtmd/mtmd-subcontext.cpp
-@@ -242,7 +242,10 @@
+@@ -568,7 +568,10 @@
  
  mtmd_subcontext::support_info_graph mtmd_subcontext::reserve_compute_meta(const mtmd_image_f32_batch & batch) {
      ggml_cgraph * gf = mtmd_get_graph_builder(this, batch)->build();
@@ -17,6 +17,6 @@ diff --git a/tools/mtmd/mtmd-subcontext.cpp b/tools/mtmd/mtmd-subcontext.cpp
 +        throw std::runtime_error(mtmd_format(
 +            "%s: failed to reserve compute buffers - not enough free memory on the backend\n", __func__));
 +    }
+     backends.last_graph_sig = 0;
  
      const int n_splits = ggml_backend_sched_get_n_splits(backends.sched.get());
-     const int n_nodes  = ggml_graph_n_nodes(gf);

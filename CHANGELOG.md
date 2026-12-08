@@ -1,3 +1,9 @@
+## 1.5.0
+
+- Qwen 4 (`qwen4exp`), including Unsloth's GGUFs whose per-layer n-gram embedding table is a second split file. llama.cpp maps that table and reads it from disk as needed.
+- Built-in MTP: a `draftModelPath` equal to the model path drafts with the model's own MTP (nextn) layers, with no second file, for example Unsloth's Qwen 4 GGUFs. A model without them runs without drafting. The log names the head `MTP (built in)`.
+- Update llama.cpp to b13035 (`8e821c7`). wllama stays at `eab61b0`; `web_build/wllama.patch` moves its llama.cpp to the same commit, so native and web still match.
+
 ## 1.4.0
 
 - `OpenAiRequest.reasoningEffort` sends OpenAI's `reasoning_effort`, on native and web. llama.cpp passes it to chat templates that read one, such as GPT-OSS and Inkling 2. `none` also turns thinking off. A level that makes the template fail fails the request with `invalid_request`.
