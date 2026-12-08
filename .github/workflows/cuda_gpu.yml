@@ -1,0 +1,77 @@
+# The published CUDA pack on an NVIDIA GPU (ADR 004 D8, D13, I6): loads it
+# as an app does and runs a model on the GPU
+# (example/integration_test/cuda_integration_test.dart). CI runners have no
+# NVIDIA GPU, so this runs on an organization GitHub-hosted runner with a
+# T4 (telosnex-gpu-t4: gpu-t4-4-core, image "NVIDIA GPU-Optimized Image for
+# AI and HPC"), billed per minute: about 10 minutes a run. The runner group
+# allows only this file, on main.
+#
+# Runs when a native release changes native_artifacts/prebuilt.json on main
+# (the release embeds the CUDA pack table), and by hand.
+name: CUDA on NVIDIA
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - native_artifacts/prebuilt.json
+      - example/integration_test/cuda_integration_test.dart
+      - .github/workflows/cuda_gpu.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cuda-gpu-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  MODEL_CACHE: example/.model_cache
+
+jobs:
+  cuda-linux-x64:
+    if: >-
+      github.repository == 'Telosnex/fllama_cpp' &&
+      github.actor == 'jpohhhh' && github.triggering_actor == 'jpohhhh'
+    name: Linux x64 CUDA pack on a T4
+    runs-on: telosnex-gpu-t4
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: GPU
+        run: |
+          grep -E '^(NAME|VERSION)=' /etc/os-release
+          nvidia-smi
+      # integration.yml fills this cache; the test downloads on a miss.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: example/.model_cache
+          key: fllama-test-models-${{ hashFiles('example/integration_test/test/test_model_manager.dart') }}
+          enableCrossOsArchive: true
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: example/.model_cache/gpu_packs
+          key: fllama-gpu-packs-linux-x64-cuda-${{ hashFiles('native_artifacts/prebuilt.json') }}
+      - uses: Telosnex/telosnex_ci_tools/actions/setup-flutter@cc3eff6ad357ebf4e3fdb069e2d44307e2dcc28d # v0.5.29
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clang cmake ninja-build pkg-config libgtk-3-dev xvfb > /dev/null
+      - name: CUDA integration test
+        working-directory: example
+        run: |
+          flutter pub get
+          export MODEL_CACHE_DIR="$GITHUB_WORKSPACE/$MODEL_CACHE"
+          xvfb-run -a flutter test -d linux integration_test/cuda_integration_test.dart \
+            -r expanded --dart-define=FLLAMA_TEST_REQUIRE_CUDA=true 2>&1 |
+            tee "$RUNNER_TEMP/cuda-test.log"
+          grep -E '^\S*\[(cuda test|llama.cpp)\]' "$RUNNER_TEMP/cuda-test.log" |
+            sed 's/^/    /' | { echo '### CUDA pack on a T4'; echo; cat; } >> "$GITHUB_STEP_SUMMARY" || true
+      - if: always()
+        run: nvidia-smi --query-gpu=name,driver_version,memory.used,memory.total --format=csv
