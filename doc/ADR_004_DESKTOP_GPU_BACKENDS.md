@@ -18,6 +18,12 @@ the published Linux x64 pack loads, and llama.cpp offloads every layer of
 Qwen 3.5 0.8B to CUDA (`cuda_gpu.yml`, run 47989491513). The CUDA gate
 benchmark (step 12) has not run.
 
+Telosnex `gpu_packs_nvidia.yml` runs both packs through the app's code on
+GitHub-hosted T4s, on Linux x64 and Windows x64 (run 48158452638, Telosnex
+`408ceace29`). On both, CUDA and Vulkan put every layer of the test model
+on the T4. With that small model, Vulkan was about 10 times slower than
+CUDA (step 9).
+
 | Area | State | Evidence |
 |------|-------|----------|
 | No OpenMP on Windows (D6) | Done | fllama `d97bd7a` |
@@ -34,13 +40,13 @@ benchmark (step 12) has not run.
 | Windows ARM64 GPU backend (D12) | Not decided | Needs step 9 benchmark |
 | ARM64 MSIX (D10) | Not started | |
 | I3 and I4 checks in `release.dart` | Not started | |
-| Hardware tests and Apple measurements (steps 6, 9) | Not started | |
+| Hardware tests and Apple measurements (steps 6, 9) | Started | Vulkan and CUDA on a T4, Linux x64 and Windows x64 (Telosnex `gpu_packs_nvidia.yml`). No AMD, Intel or Apple runs |
 | Linux snap GPU plug (step 10) | Not needed | The Snap uses classic confinement |
 | CUDA pack build, key and release check (D8, D16) | Done | §5 CUDA pack; `test/cuda_pack_test.dart`; `cuda-packs` job of kiln_release.yml |
 | CUDA runtime loading and NVIDIA GPU probe (D8, D13, D14) | Done, tested on a Tesla T4 | `load_dependency_file`, `fllama_has_cuda_gpu`; `cuda_gpu.yml` |
 | First published CUDA pack and fllama release with it (D16) | Done | Packs since 2026-10-06; fllama 1.5.0 embeds `cuda-linux-x64-a78289772d4978ee` and `cuda-windows-x64-5bceb97ea2a45104` |
 | CUDA hardware test, Linux x64 (step 13) | Done, in CI | `example/integration_test/cuda_integration_test.dart` on a GitHub-hosted T4 (`cuda_gpu.yml`) |
-| CUDA hardware test, Windows x64 (step 13) | Not started | No Windows GPU runner |
+| CUDA hardware test, Windows x64 (step 13) | Done, in CI | Telosnex `gpu_packs_nvidia.yml` on a GitHub-hosted Windows T4 (`telosnex-gpu-t4-win`) |
 | CUDA gate benchmark (step 12) | Not started | CUDA against Vulkan on two NVIDIA GPU generations |
 
 ## 1. Problem
@@ -763,7 +769,8 @@ step 13, the CUDA pack pipeline, was built before the step 12 gate.
    without an x64 GPU:
    - Does `flutter build windows` put all libraries next to `telosnex.exe`?
    - What is the MSIX size?
-   - Does Vulkan run on a real x64 GPU (step 9)?
+   - Does Vulkan run on a real x64 GPU (step 9)? Yes on an NVIDIA T4,
+     Windows x64 and Linux x64 (Telosnex run 48158452638).
 3. **Done (`832cf2b`, `ce2e308`). Hook.** D1, D2, D3, D6, D7 and the §5
    names. The Vulkan header version is part of the build key. Unit tests are
    in `test/build_hook_split_test.dart`.
@@ -813,8 +820,8 @@ step 13, the CUDA pack pipeline, was built before the step 12 gate.
     Vulkan pack are done and in the release. Telosnex sends -1 and
     downloads the pack (D14). The Snap uses classic confinement, so it
     needs no GPU plug. The Flatpak's `--device=dri` includes the
-    `/dev/nvidia*` nodes. To do: the step 9 tests on one Linux PC with a
-    GPU.
+    `/dev/nvidia*` nodes. The Vulkan and CUDA packs run on a T4 in
+    Telosnex CI. To do: the step 9 tests on an AMD or Intel GPU.
 11. **Gate: the owner reviews the step 6 and step 9 results.** Select the
     D12 backend. Decide the integrated-GPU default (risk 7). Keep or revert
     OpenMP off (risk 8). Then ship Windows x64, Windows ARM64, Apple and
@@ -864,8 +871,9 @@ step 13, the CUDA pack pipeline, was built before the step 12 gate.
     for generation. Telosnex downloads the pack only when the CUDA probe
     finds a GPU (D14); its `gpu_packs_nvidia.yml` runs that path on the
     same T4: probe, download, load, and a chat with all layers on CUDA0.
-    To do: the I6 test with Vulkan loaded too. A Windows x64 run, which
-    needs a Windows GPU runner.
+    It runs the Windows x64 pack the same way on a Windows T4
+    (`telosnex-gpu-t4-win`, run 48158452638): all 7 layers on CUDA0.
+    To do: the I6 test with Vulkan loaded too.
 
 ---
 
@@ -1053,3 +1061,12 @@ Release `native-580a44799cc1e0f1`, gzipped download sizes:
   fllama is MIT.
 - 2026-12-08: D14 and D15 done in Telosnex `f599e6aad9`. One pack per
   device: CUDA alone on NVIDIA. Telosnex runs the CUDA path on the T4.
+- 2026-12-08: Telosnex `gpu_packs_nvidia.yml` runs CUDA and Vulkan on
+  Linux x64 and Windows x64 T4s (run 48158452638). Every layer of the test
+  model was on the GPU in all four runs. Generation was about 600 tokens/s
+  with CUDA and about 60 tokens/s with Vulkan. The test model is tiny and
+  each run is one cold request, so this does not measure Vulkan speed.
+  Step 9 must measure it with a Telosnex model and a warm second request.
+  The Windows runner uses GitHub's Windows Server 2025 image and installs
+  Azure's GRID driver (WDDM). NVIDIA's data center driver uses MCDM, which
+  has no Vulkan.
