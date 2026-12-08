@@ -1,18 +1,21 @@
 # ADR 004 — One desktop build per CPU architecture that selects the GPU and CPU code at run time
-Status: DRAFT, partly implemented (first draft 2026-10-04, updated 2026-10-06)
+Status: DRAFT, partly implemented (first draft 2026-10-04, updated 2026-12-08)
 Depends on: kiln ADR 001 (prebuilt native libraries). A GPU pack
 works for every app only if every app uses the same fllama build.
 
-## 0. Implementation status (2026-10-06)
+## 0. Implementation status (2026-12-08)
 
-fllama release `native-580a44799cc1e0f1` contains the fllama part of this
-ADR for Windows x64, Windows ARM64 (CPU only) and Linux x64. Telosnex uses
-Auto GPU layers. Telosnex does not download GPU packs yet. Thus Windows and
-Linux users of Telosnex still run local AI on the CPU.
+fllama 1.5.0 (release `native-e8be250d7f8a9e70`) contains the fllama part
+of this ADR for Windows x64, Windows ARM64 (CPU only) and Linux x64, with
+the Vulkan pack and the CUDA pack table. Each release since 2026-10-26
+embeds a published CUDA pack (D16, I11). Telosnex uses fllama 1.5.0 and
+Auto GPU layers. Telosnex does not download GPU packs yet (D14). Thus
+Windows and Linux users of Telosnex still run local AI on the CPU.
 
-fllama branch `cuda-pack` builds the CUDA pack in its own workflow (D16).
-No CUDA pack is published yet, and no fllama release contains one. The
-CUDA gate (step 12) has not run.
+The CUDA pack runs on NVIDIA hardware: on a Tesla T4 (driver 590.48.01),
+the published Linux x64 pack loads, and llama.cpp offloads every layer of
+Qwen 3.5 0.8B to CUDA (`cuda_gpu.yml`, run 47989491513). The CUDA gate
+benchmark (step 12) has not run.
 
 | Area | State | Evidence |
 |------|-------|----------|
@@ -23,19 +26,21 @@ CUDA gate (step 12) has not run.
 | Release workflow and pack hosting (D7) | Done | kiln ADR 001 steps 1 to 4 |
 | Device keys and `gpu_device_key` in fllama (D9) | Done | fllama `832cf2b` |
 | Auto layers and draft check in Telosnex (D5, R17) | Done | Telosnex `b37eef6417` |
-| GPU pack download in Telosnex (D14) | Not started | |
+| GPU pack download in Telosnex (D14) | Not started | Telosnex TEL-3290 |
 | Crash recovery for inference | Done | Telosnex crash flags and startup recovery |
-| Crash recovery for GPU discovery, memory queries and pack loading (D15) | Not started | Existing recovery does not cover these calls |
-| GPU picker in Telosnex (D9) | Not started | |
+| Crash recovery for GPU discovery, memory queries and pack loading (D15) | Not started | Existing recovery does not cover these calls. Telosnex TEL-3291 |
+| GPU picker in Telosnex (D9) | Not started | Telosnex TEL-3292 |
 | Windows ARM64 GPU backend (D12) | Not decided | Needs step 9 benchmark |
 | ARM64 MSIX (D10) | Not started | |
 | I3 and I4 checks in `release.dart` | Not started | |
 | Hardware tests and Apple measurements (steps 6, 9) | Not started | |
 | Linux snap GPU plug (step 10) | Not started | |
-| CUDA pack build, key and release check (D8, D16) | Implemented on branch `cuda-pack`, no pack published | §5 CUDA pack; `test/cuda_pack_test.dart` |
-| CUDA runtime loading and NVIDIA GPU probe (D8, D13, D14) | Done on branch `cuda-pack`, not tested on NVIDIA hardware | `load_dependency_file`, `fllama_has_cuda_gpu` |
-| First published CUDA pack and fllama release with it (D16) | Not done | First `cuda_pack.yml` run in progress |
-| CUDA gate and hardware test (steps 12, 13) | Not started | Gate not run; no Nvidia test machine |
+| CUDA pack build, key and release check (D8, D16) | Done | §5 CUDA pack; `test/cuda_pack_test.dart`; `cuda-packs` job of kiln_release.yml |
+| CUDA runtime loading and NVIDIA GPU probe (D8, D13, D14) | Done, tested on a Tesla T4 | `load_dependency_file`, `fllama_has_cuda_gpu`; `cuda_gpu.yml` |
+| First published CUDA pack and fllama release with it (D16) | Done | Packs since 2026-10-06; fllama 1.5.0 embeds `cuda-linux-x64-a78289772d4978ee` and `cuda-windows-x64-5bceb97ea2a45104` |
+| CUDA hardware test, Linux x64 (step 13) | Done, in CI | `example/integration_test/cuda_integration_test.dart` on a GitHub-hosted T4 (`cuda_gpu.yml`) |
+| CUDA hardware test, Windows x64 (step 13) | Not started | No Windows GPU runner |
+| CUDA gate benchmark (step 12) | Not started | CUDA against Vulkan on two NVIDIA GPU generations |
 
 ## 1. Problem
 
@@ -203,9 +208,10 @@ D8: CUDA is a GPU pack (D13) for x64 PCs that have an Nvidia GPU. Work
     Vulkan with Telosnex models.
     Because: R1, R8, R11
     Instead of: a separate CUDA edition (R1), or CUDA inside the package (R8).
-    State: the pack build exists for Windows x64 and Linux x64 (D16). The
-    step 12 gate has not run. The founder chose to build the pipeline
-    first.
+    State: every fllama release since 2026-10-26 embeds a published pack
+    for Windows x64 and Linux x64 (D16). The Linux x64 pack runs on a
+    Tesla T4 (step 13). The step 12 benchmark has not run. The founder
+    chose to build the pipeline first.
 
 D9: fllama reports every GPU, discrete and integrated, with its backend
     name, type and device key (§5). A request that names a device key gives
@@ -280,7 +286,7 @@ D13: A GPU pack is a set of backend libraries that the kiln ADR 001
      State: done for the `vulkan` pack on Windows x64 and Linux x64. For
      the `cuda` pack, fllama_load_gpu_pack first loads the files that are
      not ggml backends (the CUDA runtime and cuBLAS libraries), then
-     `ggml-cuda` (I6). Branch `cuda-pack`; not tested on NVIDIA hardware.
+     `ggml-cuda` (I6). Tested on a Tesla T4 (`cuda_gpu.yml`).
 
 D14: Telosnex downloads a GPU pack when all of these are true: the
      platform has a pack, the GPU is allowed, fllama_has_vulkan_gpu (or
@@ -350,7 +356,8 @@ D16: The CUDA pack is built by its own workflow,
      Instead of: a run-time check of a ggml build hash in fllama. fllama
      already loads a pack file only if its SHA-256 equals the embedded
      value. The key check at release time decides which files those are.
-     State: implemented on branch `cuda-pack`. No pack is published yet.
+     State: done. Packs are published for each key since 2026-10-06, and
+     each release since 2026-10-26 embeds one.
 ```
 
 ## 4. Invariants
@@ -415,7 +422,10 @@ I6: If the CUDA pack loads, Nvidia GPUs run on CUDA, and Vulkan does not
     which keeps the first device with a given device_id
     (src/llama.cpp, model device list). Both backends use the PCI bus ID as
     device_id. Vulkan reports no ID if the driver does not have
-    VK_EXT_pci_bus_info. Planned test on Nvidia hardware.
+    VK_EXT_pci_bus_info. `cuda_integration_test.dart` (on a T4,
+    `cuda_gpu.yml`) pins that the CUDA pack loads and that the model runs on
+    the CUDA device. It loads only the CUDA pack. Planned: the same test
+    with the Vulkan pack loaded after CUDA.
 
 I7: After fllama_set_gpu_allowed(false), fllama does not load any GPU
     backend library.
@@ -824,21 +834,22 @@ step 13, the CUDA pack pipeline, was built before the step 12 gate.
       NVIDIA files. To do in Telosnex: a third-party notice for the CUDA
       files and that clause in its terms.
     - §1.2: the SDK must not become subject to a license that requires
-      it be distributed as source or for free. fllama is GPL v2: a third
-      party that ships fllama under the GPL with the CUDA pack combines
-      GPL code with NVIDIA's closed libraries. Telosnex ships fllama under
-      its own commercial terms, so this does not affect Telosnex. Open:
-      add a GPL exception for the CUDA libraries to fllama's LICENSE, or
-      say in the README that the CUDA pack is for the commercial license.
+      it be distributed as source or for free. Resolved: fllama is MIT
+      since `eb04549c`, which puts no such terms on the CUDA files.
     Questions go to nvidia-compute-license-questions@nvidia.com (§2.5).
-13. **CUDA pack, if step 12 continues.** Done on branch `cuda-pack`: the
-    pack build (D16), the release check (I11), and fllama_load_gpu_pack
-    loads the CUDA runtime libraries before `ggml-cuda`. The first packs
-    are published, and a build-only release with them passed
-    (2026-10-06). To do: a published release with them. Download the pack only
-    when an Nvidia GPU is present (D14). Test I6 on Nvidia hardware. CI
-    runners have no Nvidia GPU, so CI checks only that the pack builds
-    and that its files match the embedded hashes.
+13. **CUDA pack, if step 12 continues.** Done: the pack build (D16), the
+    release check (I11), and fllama_load_gpu_pack loads the CUDA runtime
+    libraries before `ggml-cuda`. Each release since 2026-10-26 embeds a
+    published pack. Hardware test: `cuda_gpu.yml` runs
+    `cuda_integration_test.dart` on a GitHub-hosted Tesla T4 (organization
+    runner `telosnex-gpu-t4`) when a release changes `prebuilt.json`, and
+    by hand. It downloads the published Linux x64 pack, loads it, and fails
+    unless the model is on the CUDA device. First run (47989491513,
+    driver 590.48.01): pack loaded in 4.8 s, 25 of 25 layers on CUDA0,
+    Qwen 3.5 0.8B at about 307 tokens/s for the prompt and 207 tokens/s
+    for generation. To do: Telosnex downloads the pack only when an
+    Nvidia GPU is present (D14). The I6 test with Vulkan loaded too. A
+    Windows x64 run, which needs a Windows GPU runner.
 
 ---
 
@@ -1019,3 +1030,8 @@ Release `native-580a44799cc1e0f1`, gzipped download sizes:
   appendix. A release build-only run with them passed.
 - 2026-10-06: Step 12 license part done: the NVIDIA CUDA EULA permits the
   pack files. Open: Telosnex notice and terms, and the fllama GPL question.
+- 2026-12-08: Status update against fllama 1.5.0. `cuda-pack` is merged,
+  and releases embed published CUDA packs. First run on NVIDIA hardware:
+  the Linux x64 pack on a Tesla T4 in CI (`cuda_gpu.yml`, step 13, I6).
+  The Telosnex rows link their Linear issues. The GPL question is closed:
+  fllama is MIT.
