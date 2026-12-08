@@ -329,6 +329,48 @@ void main() {
       timeout: const Timeout(Duration(minutes: 5)),
     );
 
+    // 0 GPU layers ran every layer on the CPU, but the model still had the
+    // GPU: llama.cpp started its backend, and could send large batches to it
+    // (op offload). 0 layers now gives the model no GPU, as `--device none`.
+    test(
+      '0 GPU layers uses no GPU, even with a GPU chosen',
+      () async {
+        final gpus = await fllama.fllamaGpuMemoryInfoGetAll();
+        final run = await _runChat(
+          modelPath: modelFile.absolute.path,
+          messages: [
+            fllama.Message(fllama.Role.user, 'Reply with the word: ok'),
+          ],
+          maxTokens: 8,
+          enableThinking: false,
+          numGpuLayers: 0,
+          gpuDeviceKey: gpus.firstOrNull?.deviceKey,
+          // A context size no other test uses: a new context, with its logs.
+          contextSize: 1792,
+        );
+        expect(run.events.last.done, isTrue);
+        expect(run.error, isNull);
+        expect(
+          run.logs.where((line) => line.contains('n_ctx ')),
+          isNotEmpty,
+          reason: 'A new context, so its load logs are here.',
+        );
+        expect(
+          run.logs.where((line) => line.contains('using device')),
+          isEmpty,
+        );
+        final bufferLine = RegExp(r'(\S+) compute buffer size =');
+        final buffers = [
+          for (final line in run.logs)
+            for (final match in bufferLine.allMatches(line)) match.group(1)!,
+        ];
+        expect(buffers, isNotEmpty);
+        expect(buffers, everyElement(startsWith('CPU')));
+      },
+      skip: supportedPlatform ? null : 'Native-platform test',
+      timeout: const Timeout(Duration(minutes: 5)),
+    );
+
     test(
       'streams a chat response and OpenAI-compatible JSON',
       () async {
@@ -1348,6 +1390,7 @@ Future<_ChatRun> _runChat({
   double? repeatPenalty,
   bool? enableThinking,
   String? gpuDeviceKey,
+  int? numGpuLayers,
   int contextSize = 2048,
   List<fllama.Tool> tools = const [],
   String? jinjaTemplate,
@@ -1367,7 +1410,7 @@ Future<_ChatRun> _runChat({
       messages: messages,
       contextSize: contextSize,
       maxTokens: maxTokens,
-      numGpuLayers: _testGpuLayers,
+      numGpuLayers: numGpuLayers ?? _testGpuLayers,
       temperature: temperature,
       topP: topP,
       topK: topK,

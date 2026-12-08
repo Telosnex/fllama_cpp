@@ -386,6 +386,15 @@ common_params fllama_load_params(const fllama_inference_request &request) {
     }
   }
 
+  // No layer on a GPU: give the model no GPU, as llama.cpp's `--device
+  // none`. With a GPU listed, llama.cpp still sends large batches (the
+  // prompt) to it ("op offload") and reserves a compute buffer there, so a
+  // request for the CPU would still use the GPU. The draft model copies
+  // this list.
+  if (params.n_gpu_layers == 0) {
+    params.devices = {nullptr};
+  }
+
   if (request.model_mmproj_path && strlen(request.model_mmproj_path) > 0)
     params.mmproj.path = request.model_mmproj_path;
   // The image encoder follows the model: CPU only when no layer is on a GPU.
