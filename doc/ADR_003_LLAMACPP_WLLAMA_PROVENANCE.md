@@ -1,6 +1,6 @@
 # ADR 003 — llama.cpp / wllama provenance
 
-Status: accepted (updated 2026-12-02)
+Status: accepted (updated 2026-12-07)
 
 This documents what fllama's native and web llama.cpp runtimes are made of and
 how to reproduce them. Keep it current whenever either runtime is refreshed.
@@ -23,12 +23,14 @@ fllama runs the same llama.cpp source two ways:
 Both use upstream llama.cpp
 
 ```text
-63e22e63bce2ced463934c8a83f660bcc7534d69  (2026-11-29, b12846)
-webgpu: speed up prefill for flash_attn (#33192)
+8e821c7292c94a291e9b8e8ae4b4bf0debcb0e5b  (2026-12-06, b13035)
+HIP: implement a dpp path for warp_prefix_inclusive_sum (#32867)
 ```
 
-with the patches in `patches/llama.cpp`. It is the llama.cpp pin of wllama
-`eab61b0`. The web bundle names its llama.cpp build `b12846-63e22e6`.
+with the patches in `patches/llama.cpp`. It is newer than the llama.cpp pin
+of wllama `eab61b0` (`63e22e6`), for Qwen 4 (llama.cpp PRs 33626, 33701,
+33702, 33778). `web_build/wllama.patch` moves wllama's llama.cpp gitlink to
+it. The web bundle names its llama.cpp build `b13035-8e821c7`.
 
 ---
 
@@ -42,14 +44,16 @@ sync latest llama.cpp (#382)
 ```
 
 plus `web_build/wllama.patch`, the reproducible source of every fllama change
-to wllama. The patch does not move the llama.cpp gitlink.
+to wllama. The patch also moves the llama.cpp gitlink to the commit of 2b
+when that commit is not wllama's pin. `build_web.dart` applies it with
+`git apply --index` and then checks that the gitlink is the pinned commit.
 
 ### 2b. llama.cpp
 
 ```text
 upstream: https://github.com/ggml-org/llama.cpp
-commit:   63e22e63bce2ced463934c8a83f660bcc7534d69
-build:    b12846 (git rev-list --count)
+commit:   8e821c7292c94a291e9b8e8ae4b4bf0debcb0e5b
+build:    b13035 (git rev-list --count)
 ```
 
 `src/llama.cpp` is an exact copy of that commit, with the patches in
@@ -58,12 +62,14 @@ build:    b12846 (git rev-list --count)
 patch files to its llama.cpp clone. `test/llama_cpp_pin_test.dart` checks
 that native and web pin one commit and that every patch is applied.
 
-Patches (2026-12-04):
+Patches (2026-12-07):
 
 - `0001-mtmd-check-sched-reserve.patch`: llama.cpp PR 29150 (open). The patch
   now uses the scheduler shared by mtmd subcontexts. Without the check, an
   mmproj load can report success after it fails to reserve its compute
-  buffer. The next image request aborts. Drop it when llama.cpp has the PR.
+  buffer. The next image request aborts. Rebased for b13035, which
+  reformatted `reserve_compute_meta` and still ignores the result. Drop it
+  when llama.cpp has the PR.
 - `0002-server-realtime-overflow-error.patch`: a realtime conversation that
   fills the context sends its error with no prompt tokens, and `send_error`
   asserts on that: the app aborts. Drop it when llama.cpp fixes it.
@@ -188,10 +194,12 @@ docker run --rm -v "$PWD:/src" -v /tmp/fllama_web:/out -w /src \
 ## 6. Refresh llama.cpp and wllama
 
 1. Pick the llama.cpp commit: the pin of the wllama commit you move to is the
-   safe choice.
+   safe choice. A newer commit works too; step 2 then moves the gitlink.
 2. Apply `web_build/wllama.patch` to the new wllama
    (`git apply --3way --exclude=llama.cpp`), resolve, and write the patch
-   again (`git diff --cached`). Drop what upstream now has.
+   again (`git diff --cached`). Drop what upstream now has. If the llama.cpp
+   commit is not wllama's pin, first move the gitlink in the index:
+   `git update-index --cacheinfo 160000,<commit>,llama.cpp`.
 3. Copy llama.cpp into `src/llama.cpp`:
 
    ```sh
