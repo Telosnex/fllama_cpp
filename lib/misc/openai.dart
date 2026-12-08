@@ -147,6 +147,8 @@ class OpenAiRequest {
 
   /// Optional: path to a drafter GGUF to enable speculative decoding. The
   /// file's metadata picks MTP, DFlash, or DSpark. Native-only; ignored on web.
+  /// The model's own path uses the model's built-in MTP layers, e.g. Unsloth's
+  /// Qwen4 GGUFs; a model without them runs without drafting.
   final String? draftModelPath;
 
   /// Optional: tokens to draft per step when [draftModelPath] is set.

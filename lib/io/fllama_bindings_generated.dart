@@ -292,7 +292,8 @@ class FllamaBindings {
   /// in "chat_template_caps" of GET /props: a JSON object such as
   /// {"supports_tools": true, "supports_reasoning_effort": true,
   /// "reasoning_effort_levels": ["none", "low", "medium", "high"],
-  /// "reasoning_effort_rejected": [], ...}.
+  /// "reasoning_effort_rejected": [], "supports_enable_thinking": false, ...}.
+  /// supports_enable_thinking comes from patches/llama.cpp/0004.
   /// reasoning_effort_levels are the reasoning_effort values that change the
   /// prompt, lowest first. A request with a rejected level fails.
   /// [chat_template] replaces the model's template, as jinja_template does in a
@@ -462,6 +463,9 @@ final class fllama_inference_request extends ffi.Struct {
   /// The file's metadata picks the type: MTP (e.g.
   /// gemma-4-*-it-assistant), DFlash, or DSpark.
   /// Unrecognized files use MTP. NULL/"" disables.
+  /// Equal to model_path: the model's own MTP
+  /// (nextn) layers, with no second file. A model
+  /// without them runs without drafting.
   /// NOTE: keep draft KV cache at F16 (default); Q8 KV
   /// destroys MTP draft acceptance.
   external ffi.Pointer<ffi.Char> draft_model_path;

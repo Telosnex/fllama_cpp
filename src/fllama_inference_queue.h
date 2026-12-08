@@ -61,6 +61,9 @@ struct ServerResources {
   std::string draft_path; // MTP/speculative drafter model path ("" if none)
   int draft_n_max = 0;    // MTP/speculative max draft tokens; load-time param
   float draft_p_min = -1; // MTP/speculative min draft confidence; load-time param
+  // Speculative types. Built-in MTP has no draft_path, so this tells it
+  // apart from a context without speculative decoding.
+  std::vector<int> draft_types; // common_speculative_type values
   std::vector<ggml_backend_device *> devices; // GPU selection; empty is Auto
 
   ServerResources() = default;

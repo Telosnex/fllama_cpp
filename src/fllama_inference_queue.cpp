@@ -51,6 +51,10 @@ ServerManager::~ServerManager() {
 }
 
 // ---------------------------------------------------------------------------
+static std::vector<int> spec_types(const common_params &params) {
+  return {params.speculative.types.begin(), params.speculative.types.end()};
+}
+
 static bool params_match(const ServerResources &r,
                          const common_params &params) {
   return r.n_ctx        == params.n_ctx &&
@@ -61,6 +65,7 @@ static bool params_match(const ServerResources &r,
          r.draft_path   == params.speculative.draft.mparams.path &&
          r.draft_n_max  == params.speculative.draft.n_max &&
          r.draft_p_min  == params.speculative.draft.p_min &&
+         r.draft_types  == spec_types(params) &&
          r.devices      == params.devices;
 }
 
@@ -183,6 +188,7 @@ ServerManager::get_or_create(const std::string &model_path,
     res->draft_path   = params.speculative.draft.mparams.path;
     res->draft_n_max  = params.speculative.draft.n_max;
     res->draft_p_min  = params.speculative.draft.p_min;
+    res->draft_types  = spec_types(params);
     res->devices      = params.devices;
     res->last_used    = std::chrono::steady_clock::now();
     res->active_users.store(1);

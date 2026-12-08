@@ -129,6 +129,10 @@ class FllamaInferenceRequest {
   ///   Qwen3-8B-DSpark for Qwen3-8B.
   ///
   /// A file with unrecognized metadata is loaded as MTP.
+  ///
+  /// The model's own path uses the model's built-in MTP layers, with no
+  /// second file, e.g. Unsloth's Qwen4 GGUFs. A model without them runs
+  /// without drafting.
   String? draftModelPath;
 
   /// Optional: tokens to draft per step when [draftModelPath] is set.

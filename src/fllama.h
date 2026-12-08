@@ -79,6 +79,9 @@ struct fllama_inference_request {
                            // The file's metadata picks the type: MTP (e.g.
                            // gemma-4-*-it-assistant), DFlash, or DSpark.
                            // Unrecognized files use MTP. NULL/"" disables.
+                           // Equal to model_path: the model's own MTP
+                           // (nextn) layers, with no second file. A model
+                           // without them runs without drafting.
                            // NOTE: keep draft KV cache at F16 (default); Q8 KV
                            // destroys MTP draft acceptance.
   int draft_n_max;         // Optional: tokens to draft per step when
