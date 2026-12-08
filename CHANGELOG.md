@@ -1,3 +1,7 @@
+## Unreleased
+
+- `numGpuLayers: 0` gives the model no GPU, as llama.cpp's `--device none`, also when `gpuDeviceKey` names a GPU. Before, llama.cpp still started the GPU backend for the request, and could send large batches to it (op offload). The image encoder and the draft model follow.
+
 ## 1.5.0
 
 - Qwen 4 (`qwen4exp`), including Unsloth's GGUFs whose per-layer n-gram embedding table is a second split file. llama.cpp maps that table and reads it from disk as needed.
