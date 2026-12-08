@@ -843,9 +843,10 @@ step 13, the CUDA pack pipeline, was built before the step 12 gate.
       for fllama.
     - §1.1.2: the terms under which Telosnex is distributed must be
       consistent with the EULA, including no reverse engineering of the
-      NVIDIA files. Done in Telosnex `f599e6aad9`: the licenses page lists
-      the CUDA files with the EULA and that clause. To do: the clause in
-      the Telosnex terms of service.
+      NVIDIA files. Done: the licenses page lists the CUDA files with the
+      EULA and that clause (`f599e6aad9`), and `docs/legal/terms.md` adds
+      the clause under "Our software" (`ce12f7ed20`, exported to
+      `telosnex_site` and `telosnex_site_2_0`).
     - §1.2: the SDK must not become subject to a license that requires
       it be distributed as source or for free. Resolved: fllama is MIT
       since `eb04549c`, which puts no such terms on the CUDA files.
