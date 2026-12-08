@@ -9,8 +9,9 @@ fllama 1.5.0 (release `native-e8be250d7f8a9e70`) contains the fllama part
 of this ADR for Windows x64, Windows ARM64 (CPU only) and Linux x64, with
 the Vulkan pack and the CUDA pack table. Each release since 2026-10-26
 embeds a published CUDA pack (D16, I11). Telosnex uses fllama 1.5.0 and
-Auto GPU layers. Telosnex does not download GPU packs yet (D14). Thus
-Windows and Linux users of Telosnex still run local AI on the CPU.
+Auto GPU layers. Telosnex `f599e6aad9` downloads and loads the GPU packs
+(D14) and guards the GPU calls (D15). Its first release with that change
+is the first in which Windows and Linux users run local AI on the GPU.
 
 The CUDA pack runs on NVIDIA hardware: on a Tesla T4 (driver 590.48.01),
 the published Linux x64 pack loads, and llama.cpp offloads every layer of
@@ -26,15 +27,15 @@ benchmark (step 12) has not run.
 | Release workflow and pack hosting (D7) | Done | kiln ADR 001 steps 1 to 4 |
 | Device keys and `gpu_device_key` in fllama (D9) | Done | fllama `832cf2b` |
 | Auto layers and draft check in Telosnex (D5, R17) | Done | Telosnex `b37eef6417` |
-| GPU pack download in Telosnex (D14) | Not started | Telosnex TEL-3290 |
+| GPU pack download in Telosnex (D14) | Done | Telosnex `f599e6aad9` (TEL-3290); `gpu_packs_nvidia.yml` runs it on a T4 |
 | Crash recovery for inference | Done | Telosnex crash flags and startup recovery |
-| Crash recovery for GPU discovery, memory queries and pack loading (D15) | Not started | Existing recovery does not cover these calls. Telosnex TEL-3291 |
+| Crash recovery for GPU discovery, memory queries and pack loading (D15) | Done | Telosnex `f599e6aad9` (TEL-3291), `GuardedCrashFlag` |
 | GPU picker in Telosnex (D9) | Not started | Telosnex TEL-3292 |
 | Windows ARM64 GPU backend (D12) | Not decided | Needs step 9 benchmark |
 | ARM64 MSIX (D10) | Not started | |
 | I3 and I4 checks in `release.dart` | Not started | |
 | Hardware tests and Apple measurements (steps 6, 9) | Not started | |
-| Linux snap GPU plug (step 10) | Not started | |
+| Linux snap GPU plug (step 10) | Not needed | The Snap uses classic confinement |
 | CUDA pack build, key and release check (D8, D16) | Done | §5 CUDA pack; `test/cuda_pack_test.dart`; `cuda-packs` job of kiln_release.yml |
 | CUDA runtime loading and NVIDIA GPU probe (D8, D13, D14) | Done, tested on a Tesla T4 | `load_dependency_file`, `fllama_has_cuda_gpu`; `cuda_gpu.yml` |
 | First published CUDA pack and fllama release with it (D16) | Done | Packs since 2026-10-06; fllama 1.5.0 embeds `cuda-linux-x64-a78289772d4978ee` and `cuda-windows-x64-5bceb97ea2a45104` |
@@ -302,11 +303,16 @@ D14: Telosnex downloads a GPU pack when all of these are true: the
      Instead of: a separate prompt or setting. R2 requires no extra user
      action. Recovery if Store review asks for one: a prompt before the
      first pack download.
-     State: not started. kiln `runtime.dart` provides
-     `ensureRuntimeFile`, which downloads, gunzips and checks one file.
-     fllama provides both probes: `fllamaHasVulkanGpu()` and
-     `fllamaHasCudaGpu()`. The CUDA probe uses only the NVIDIA driver,
-     not the pack.
+     State: done in Telosnex `f599e6aad9` (`lib/features/local_llm/
+     gpu_packs.dart`). It loads one pack: CUDA on an NVIDIA GPU, else
+     Vulkan. With CUDA, it does not also load Vulkan, until a test covers
+     I6 with both. A model load waits for a pack on disk, never for a
+     download: the request that starts the download runs on the CPU. The
+     model tile names the pack and its compressed size, from HEAD
+     requests (758 MB for CUDA on Linux x64 at fllama 1.5.0). Packs are
+     in `<user data>/gpu_packs/<sha256 of the first file>/`; a download
+     deletes the folders of older packs. A hash mismatch or a missing file
+     deletes the folder, so the next model load downloads it again.
 
 D15: Telosnex uses its existing fllama crash flags and startup recovery
      for GPU discovery, GPU memory queries, GPU probes and pack loading.
@@ -319,9 +325,13 @@ D15: Telosnex uses its existing fllama crash flags and startup recovery
      when the GPU layer setting changes.
      Instead of: requiring CPU-only inference to never touch the GPU
      driver. That stronger guarantee is not needed for crash recovery.
-     State: inference has crash recovery. GPU discovery and memory
-     queries do not. D14 must cover native probes and pack loading too.
-     The network download stays outside the native-call crash flag.
+     State: done in Telosnex `f599e6aad9`. The probes, the memory
+     query and the pack load share one flag (`crash_detect_fllama_gpu`)
+     through `GuardedCrashFlag`, which clears it only after the last
+     running call. After a crash in one of them, startup runs the
+     existing recovery and records the app build; Telosnex then makes no
+     such call until the build number changes. Downloads are outside the
+     flag.
 
 D16: The CUDA pack is built by its own workflow,
      .github/workflows/cuda_pack.yml, once per CUDA pack key. Each target
@@ -458,8 +468,10 @@ I10: A crash during a guarded native GPU call leaves a flag that the
      not while another operation can still be active.
      If violated: a GPU query or pack load can cause repeated app crashes
      without the recovery that inference already has.
-     Pinned by: planned tests for D15 flag lifetime and startup recovery.
-     GPU discovery from the model-selection UI must have the same coverage.
+     Pinned by: Telosnex `test/features/local_llm/gpu_packs_test.dart`
+     (flag lifetime with overlapping calls, startup after a crash, a new
+     build). The model-selection UI reaches the GPU only through the
+     guarded memory query and probes.
 
 I11: A fllama release for Windows x64 or Linux x64 contains the CUDA pack
      table of the published pack whose key equals the CUDA pack key of the
@@ -763,14 +775,12 @@ step 13, the CUDA pack pipeline, was built before the step 12 gate.
     Integration tests cover I1, I5 and I9.
 5. **Telosnex.** D5 and the GPU layer setting are done (`b37eef6417`).
    To do:
-   1. Implement D14 with `ensureRuntimeFile` from kiln
-      `runtime.dart`: download, gunzip and check each pack file, then call
-      `fllamaLoadGpuPack`. Retry at the next model load after a failure.
-   2. Show the GPU pack size on the model download screen (D14).
-   3. Extend existing crash recovery to GPU discovery, memory queries,
-      native probes and pack loading (D15). Add tests for I10, including
-      calls from the model-selection UI. Keep network downloads outside
-      the native-call crash flag.
+   1. Done (`f599e6aad9`). D14 with `ensureRuntimeFile` from kiln
+      `runtime.dart`.
+   2. Done (`f599e6aad9`). The GPU pack size on the model download
+      screen (D14).
+   3. Done (`f599e6aad9`). Crash recovery for GPU discovery, memory
+      queries, native probes and pack loading (D15), with I10 tests.
    4. If there is no discrete GPU, use the integrated GPU memory in the
       model-size estimates.
    5. Decide whether the custom-model setup test keeps `numGpuLayers: 0`.
@@ -800,9 +810,11 @@ step 13, the CUDA pack pipeline, was built before the step 12 gate.
    Record prompt and generation tokens per second, for the GPU and for the
    CPU. Compare the CPU numbers with the old SSE2 and OpenMP build.
 10. **Linux x64.** The hook, loader, `$ORIGIN` run path, CPU variants and
-    Vulkan pack are done and in the release. Telosnex sends -1. To do: the
-    D14 download (step 5), a GPU plug in `snapcraft.yaml`, and the step 9
-    tests on one Linux PC with a GPU.
+    Vulkan pack are done and in the release. Telosnex sends -1 and
+    downloads the pack (D14). The Snap uses classic confinement, so it
+    needs no GPU plug. The Flatpak's `--device=dri` includes the
+    `/dev/nvidia*` nodes. To do: the step 9 tests on one Linux PC with a
+    GPU.
 11. **Gate: the owner reviews the step 6 and step 9 results.** Select the
     D12 backend. Decide the integrated-GPU default (risk 7). Keep or revert
     OpenMP off (risk 8). Then ship Windows x64, Windows ARM64, Apple and
@@ -831,8 +843,9 @@ step 13, the CUDA pack pipeline, was built before the step 12 gate.
       for fllama.
     - §1.1.2: the terms under which Telosnex is distributed must be
       consistent with the EULA, including no reverse engineering of the
-      NVIDIA files. To do in Telosnex: a third-party notice for the CUDA
-      files and that clause in its terms.
+      NVIDIA files. Done in Telosnex `f599e6aad9`: the licenses page lists
+      the CUDA files with the EULA and that clause. To do: the clause in
+      the Telosnex terms of service.
     - §1.2: the SDK must not become subject to a license that requires
       it be distributed as source or for free. Resolved: fllama is MIT
       since `eb04549c`, which puts no such terms on the CUDA files.
@@ -847,9 +860,11 @@ step 13, the CUDA pack pipeline, was built before the step 12 gate.
     unless the model is on the CUDA device. First run (47989491513,
     driver 590.48.01): pack loaded in 4.8 s, 25 of 25 layers on CUDA0,
     Qwen 3.5 0.8B at about 307 tokens/s for the prompt and 207 tokens/s
-    for generation. To do: Telosnex downloads the pack only when an
-    Nvidia GPU is present (D14). The I6 test with Vulkan loaded too. A
-    Windows x64 run, which needs a Windows GPU runner.
+    for generation. Telosnex downloads the pack only when the CUDA probe
+    finds a GPU (D14); its `gpu_packs_nvidia.yml` runs that path on the
+    same T4: probe, download, load, and a chat with all layers on CUDA0.
+    To do: the I6 test with Vulkan loaded too. A Windows x64 run, which
+    needs a Windows GPU runner.
 
 ---
 
@@ -1035,3 +1050,5 @@ Release `native-580a44799cc1e0f1`, gzipped download sizes:
   the Linux x64 pack on a Tesla T4 in CI (`cuda_gpu.yml`, step 13, I6).
   The Telosnex rows link their Linear issues. The GPL question is closed:
   fllama is MIT.
+- 2026-12-08: D14 and D15 done in Telosnex `f599e6aad9`. One pack per
+  device: CUDA alone on NVIDIA. Telosnex runs the CUDA path on the T4.
