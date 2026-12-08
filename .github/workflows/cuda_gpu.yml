@@ -8,7 +8,7 @@
 #
 # Runs when a native release changes native_artifacts/prebuilt.json on main
 # (the release embeds the CUDA pack table), and by hand.
-name: CUDA on NVIDIA
+name: CUDA GPU
 
 on:
   push:
