@@ -1,210 +1,210 @@
 {
   "schema": 1,
-  "sourceKey": "a1a731e21a8582e566a414880a0d60feaa14b33ed461a52bfb42c7eafc4a881a",
-  "release": "https://github.com/Telosnex/fllama_cpp/releases/tag/native-a1a731e21a8582e5",
+  "sourceKey": "e4e5c89d12c45d0846102a9c32ecc8273b1fcb73ee2081a17a3fe838db91ef81",
+  "release": "https://github.com/Telosnex/fllama_cpp/releases/tag/native-e4e5c89d12c45d08",
   "targets": {
     "android-arm": {
-      "runner": "ubuntu22 20261129.378.1",
+      "runner": "ubuntu22 20261207.385.1",
       "toolchain": "Android NDK 30.0.16248370, cmake version 3.31.6",
       "minOSVersion": 24,
       "files": [
         {
           "name": "libfllama.so",
-          "sha256": "0347675588b990b1d8f17b976dd472c093f6e63d07c141e036c79483a773c162",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/android-arm-libfllama.so.gz",
-          "downloadSha256": "f48a78eeb0f447476ebc9f97d3086f66424be60b21389b376a568566678dfd06",
+          "sha256": "c855a2d55a18ec64df5d780dad08a097d27ad4aae68c8a689aa45bb2c134fc90",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/android-arm-libfllama.so.gz",
+          "downloadSha256": "d5f61e293e284f7fab99b222043683675d171b7c82820a05ae1483eff638cbf4",
           "delivery": "bundle",
           "asset": "fllama_io.dart"
         }
       ]
     },
     "android-arm64": {
-      "runner": "ubuntu22 20261129.378.1",
+      "runner": "ubuntu22 20261207.385.1",
       "toolchain": "Android NDK 30.0.16248370, cmake version 3.31.6",
       "minOSVersion": 24,
       "files": [
         {
           "name": "libfllama.so",
-          "sha256": "8f2a2ccabcc586cc10002a723b32ec23b7b9877abb4294b0c8be4cda4987f01c",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/android-arm64-libfllama.so.gz",
-          "downloadSha256": "4f749a80ba6988081c776719edfa3d24c30b6a5ff9580d42526956980e9db390",
+          "sha256": "fc4e354a4e4aec08f8c985f4068612c789394f7ce18be963bdc2d5e54e98eeca",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/android-arm64-libfllama.so.gz",
+          "downloadSha256": "0cccf7715dd864dea134b61740da11a81ad64f3c38ddcd56f2dd919dd5a25eeb",
           "delivery": "bundle",
           "asset": "fllama_io.dart"
         },
         {
           "name": "libggml-base.so",
-          "sha256": "f60acf2ef33c7e67cdbda1e84cbb2ca74ff2052591da9636664adcd65757bd9d",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/android-arm64-libggml-base.so.gz",
-          "downloadSha256": "a60aa15a5c4cafccfaf65dbec059ab1cc0534b70f87886b1607d274f63b83956",
+          "sha256": "b7aa9f0a0598888911e5b84bfda99af4a2f8ce2535706281c7a0f975f660004b",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/android-arm64-libggml-base.so.gz",
+          "downloadSha256": "bc02fa1242da4df1f4c4fa1af17e7621f558da8592af050df02b847432f054c4",
           "delivery": "bundle",
           "asset": "native/libggml-base"
         },
         {
           "name": "libggml-cpu-android_armv8.0_1.so",
-          "sha256": "30e88ffcb7a50aafe4484108e50e704bbe3295dd00a39a59a3a3f23e78550647",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/android-arm64-libggml-cpu-android_armv8.0_1.so.gz",
-          "downloadSha256": "be417009e36cae13cf5fc675ed22138dc2c4a6f82382e75a992de2852f7f8822",
+          "sha256": "86bdb4b35e5e2c5b9d15941d324820ca78f2a033fdff8624def234c5bec65084",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/android-arm64-libggml-cpu-android_armv8.0_1.so.gz",
+          "downloadSha256": "827100031a047ee61bed84f518dbd71a4b9f64d9668e6fb9aa21d6ad68463828",
           "delivery": "bundle",
           "asset": "native/libggml-cpu-android_armv8.0_1"
         },
         {
           "name": "libggml-cpu-android_armv8.2_1.so",
-          "sha256": "6c7f90e2d871f591972f56da04bfcb45b5b19cf14a1dc3e3e8f95e78d7bc1245",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/android-arm64-libggml-cpu-android_armv8.2_1.so.gz",
-          "downloadSha256": "188bacfca8463ef03aabfbee5caba01c02a93a7a729cf050e20bfd6621a1a3f6",
+          "sha256": "906ebf20b65e2a5f18fe1817ca2f49af037e8e513c24f516fff0ee6da4290a68",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/android-arm64-libggml-cpu-android_armv8.2_1.so.gz",
+          "downloadSha256": "29cdad1cccb61bc8d9dc9541e6970347fa21ed6cef949e4984ea95f81d3e4ada",
           "delivery": "bundle",
           "asset": "native/libggml-cpu-android_armv8.2_1"
         },
         {
           "name": "libggml-cpu-android_armv8.2_2.so",
-          "sha256": "427112ed3a47eee0ba8486aced629d0774a6bd46bee28579c06fe1932b103af1",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/android-arm64-libggml-cpu-android_armv8.2_2.so.gz",
-          "downloadSha256": "05e2c23dcb11bb88300e19b18f3f224a1ef682a0396178cc2c5c0d468b0cae6a",
+          "sha256": "0aed159fef460439418a730ea4aa0052ae2e4725b1d9e9901002b96c322b8b8f",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/android-arm64-libggml-cpu-android_armv8.2_2.so.gz",
+          "downloadSha256": "14124056f9dcd9b9327215b1b0fc5a541bcdfd5d2a7a546ea552172fcec1da5b",
           "delivery": "bundle",
           "asset": "native/libggml-cpu-android_armv8.2_2"
         },
         {
           "name": "libggml-cpu-android_armv8.6_1.so",
-          "sha256": "f6d542a59b0c941324e5c124469c0175f314778126b84274b71c677e70de840a",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/android-arm64-libggml-cpu-android_armv8.6_1.so.gz",
-          "downloadSha256": "cf268e345f4609b743210deb3b11e152698a46affe159d5350c85656492bc27a",
+          "sha256": "7a41db514c5de13d9a7ab7bfde6aefee6656ae91dcaa6c4a6ec4e3b16939cd42",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/android-arm64-libggml-cpu-android_armv8.6_1.so.gz",
+          "downloadSha256": "7addd334e7447f94adf4a0dd61d1773f82409be4bc1dc9b6dc2772d44a4c4a09",
           "delivery": "bundle",
           "asset": "native/libggml-cpu-android_armv8.6_1"
         },
         {
           "name": "libggml-cpu-android_armv9.0_1.so",
-          "sha256": "1001bb5e5710394774b891ada8ce451465cad353f543496b7a472bfd9892cabe",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/android-arm64-libggml-cpu-android_armv9.0_1.so.gz",
-          "downloadSha256": "4be07a84536562c3c0ac7965808e0bceda5ade23920ffeae13105b85928cac9f",
+          "sha256": "4438ff5fa3efe15a761b419865b68d522ac23d9bf54e50c472213e7bea38351f",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/android-arm64-libggml-cpu-android_armv9.0_1.so.gz",
+          "downloadSha256": "f7817834d40a110f6e99c56f6b265c7d1baed0f4c5e508c6d340d798790de943",
           "delivery": "bundle",
           "asset": "native/libggml-cpu-android_armv9.0_1"
         },
         {
           "name": "libggml-cpu-android_armv9.2_1.so",
-          "sha256": "1825930b972e051fa47467da2a0c3fd198440bc9003e842b98df55e4199de9fd",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/android-arm64-libggml-cpu-android_armv9.2_1.so.gz",
-          "downloadSha256": "5cfccf43abca6da68fef0fd48501955491815daae548c30e895610bc404fb737",
+          "sha256": "e6243c0fe050ed0cab8e9f55e99743d6baf60484182fe562a5b42fd0e88e387d",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/android-arm64-libggml-cpu-android_armv9.2_1.so.gz",
+          "downloadSha256": "07074a67542acbfb33ff23f4a7984ef887df4c5a9c71052e3f31807d781f53fd",
           "delivery": "bundle",
           "asset": "native/libggml-cpu-android_armv9.2_1"
         },
         {
           "name": "libggml-cpu-android_armv9.2_2.so",
-          "sha256": "35f7c9e2eda6708c37e6bbdae557da5af61bdf4eb1a51a4e4763a5d4fe8cdb5f",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/android-arm64-libggml-cpu-android_armv9.2_2.so.gz",
-          "downloadSha256": "1e1b980b9b9410333b69941c454f7f746304957af892436119af80fc08223582",
+          "sha256": "b2dce0a78bfeffc49592a728e5e93d82cee77aacf28cf0f377537fbe559dc310",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/android-arm64-libggml-cpu-android_armv9.2_2.so.gz",
+          "downloadSha256": "dc1d34fe3783f9ee5306950582ab71cd808f0eb53eb958698927a7b2749fc1f5",
           "delivery": "bundle",
           "asset": "native/libggml-cpu-android_armv9.2_2"
         },
         {
           "name": "libggml.so",
-          "sha256": "c6140dcab84f977661f6cff71147dec1bf3a43283d45d7e3544a83fefcf48f1c",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/android-arm64-libggml.so.gz",
-          "downloadSha256": "48d034974abc081332fb625608b4d7ee7b6eff7268735033779b8f5dd8361229",
+          "sha256": "0f4f57d1a96316d26ff43063113fbad14cacf070c56a7d39a6a06c0792c1abbf",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/android-arm64-libggml.so.gz",
+          "downloadSha256": "301250ff90b249162a68e0414cf35a83731a16413cfb965e6cdc6991ff4ef0a6",
           "delivery": "bundle",
           "asset": "native/libggml"
         },
         {
           "name": "libllama.so",
-          "sha256": "75c63062c5e3e8ddc120abbef6c12ad98937aff013cf963366ce2d11125353d2",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/android-arm64-libllama.so.gz",
-          "downloadSha256": "92c7f27cbbdc4b41125e1c7d7f58d71a0b50448e8d340e8532fa641c8b6cb4ed",
+          "sha256": "5ff92fe8160f8dfaf3026ac14f357f2f7355b16b3d3b9cf87d0a62992b881ddd",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/android-arm64-libllama.so.gz",
+          "downloadSha256": "ee2ecb25d8ade8d78523b7f938566a96e665d5be7efe2a0574529241dbfdbe2f",
           "delivery": "bundle",
           "asset": "native/libllama"
         },
         {
           "name": "libmtmd.so",
-          "sha256": "914ce67f9fac17957ba7e2dc5761dc47819e5e9d82a504745a589b49128bbd99",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/android-arm64-libmtmd.so.gz",
-          "downloadSha256": "1be27ffc9243b778bc234fa5f30276f3807b2f8283f8fdee242c2336c0b1b6b2",
+          "sha256": "3a09f28d197eba91c5102166a31d0901d6624053d596c2a96fdc5da4206065df",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/android-arm64-libmtmd.so.gz",
+          "downloadSha256": "0f6a8ba21dd8637feb2509688a5aeab3e3793f50281a9c5576ec8a324e11be88",
           "delivery": "bundle",
           "asset": "native/libmtmd"
         }
       ]
     },
     "android-x64": {
-      "runner": "ubuntu22 20261129.378.1",
+      "runner": "ubuntu22 20261207.385.1",
       "toolchain": "Android NDK 30.0.16248370, cmake version 3.31.6",
       "minOSVersion": 24,
       "files": [
         {
           "name": "libfllama.so",
-          "sha256": "5b752bcb0250c0c7261d902fcf6d2b8e46b7e8b9388359dee60825bd7c6fad04",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/android-x64-libfllama.so.gz",
-          "downloadSha256": "a0d4fa30c3472855bcd2075850717f991557a93bdf3a1a453c333d28a84d761d",
+          "sha256": "0f771d680b78cbe8c68ac91eea3261c1ea9dceed843ffadeca5b7c98a0314a36",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/android-x64-libfllama.so.gz",
+          "downloadSha256": "090f8d4f07c1cab88c08830c7b1a3776b4409271dd5f5a23946c77308f7fcbd4",
           "delivery": "bundle",
           "asset": "fllama_io.dart"
         }
       ]
     },
     "ios-arm64-iphoneos": {
-      "runner": "macos15 20261130.0572.1",
+      "runner": "macos15 20261207.0585.1",
       "toolchain": "Xcode 16.4, cmake version 4.5.1",
       "minOSVersion": 13,
       "files": [
         {
           "name": "libfllama.dylib",
-          "sha256": "81114c51322b189b41df51a7c58c6fc4da66f1413eb9c36f580b689e4a49807c",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/ios-arm64-iphoneos-libfllama.dylib.gz",
-          "downloadSha256": "eb1701a62f4d32db0a3238948785adf6b3e5a402a7febc1b417839d6e1146745",
+          "sha256": "a35a16bf2f172136641b20c3021b40bd75dc1d72f3e72a974b14c1e60727988a",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/ios-arm64-iphoneos-libfllama.dylib.gz",
+          "downloadSha256": "01297b43b4a7bb0e29e7479a7d41c1fc7fa40ec458f674b9467a10e2cf8f50c3",
           "delivery": "bundle",
           "asset": "fllama_io.dart"
         }
       ]
     },
     "ios-arm64-iphonesimulator": {
-      "runner": "macos15 20261130.0572.1",
+      "runner": "macos15 20261207.0585.1",
       "toolchain": "Xcode 16.4, cmake version 4.5.1",
       "minOSVersion": 13,
       "files": [
         {
           "name": "libfllama.dylib",
-          "sha256": "b865292cb9e39fd3892c2ccf6645c3c942a966bcfbe60122a8eccef4523d7bfc",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/ios-arm64-iphonesimulator-libfllama.dylib.gz",
-          "downloadSha256": "a2a49e8558ad49de6ea0115b0b687d7fe4ea2b9b041fd5c090a1069bef6f5aa9",
+          "sha256": "115e06685cdc84d06837d49cbe794e2ca3130a7b2c498ccea510c32d589d59f4",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/ios-arm64-iphonesimulator-libfllama.dylib.gz",
+          "downloadSha256": "eaed4d50050b37dcf6f2cfc4974de7d23c8846e59de92d17e4146497d097ed56",
           "delivery": "bundle",
           "asset": "fllama_io.dart"
         }
       ]
     },
     "ios-x64-iphonesimulator": {
-      "runner": "macos15 20261130.0572.1",
+      "runner": "macos15 20261207.0585.1",
       "toolchain": "Xcode 16.4, cmake version 4.5.1",
       "minOSVersion": 13,
       "files": [
         {
           "name": "libfllama.dylib",
-          "sha256": "90736e42f5510ab743ad404ce7efaaba8139c12c548b7cb5ae67a6dab18da243",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/ios-x64-iphonesimulator-libfllama.dylib.gz",
-          "downloadSha256": "41ef9de61a83a74e58c723c356d30811100ad83efabf358b99c66173152a9d4b",
+          "sha256": "d829510c1f04cfd7d134171276d7f1a2d123f38e3aaaec07b4220e4228682d7d",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/ios-x64-iphonesimulator-libfllama.dylib.gz",
+          "downloadSha256": "97477b231b6e1678402dfe56609c8a917d23fda4dc680c498b022bfbf269fafc",
           "delivery": "bundle",
           "asset": "fllama_io.dart"
         }
       ]
     },
     "linux-arm64": {
-      "runner": "ubuntu22-arm64 20261129.207.1",
+      "runner": "ubuntu22-arm64 20261207.214.1",
       "toolchain": "Ubuntu clang version 14.0.0-1ubuntu1.1",
       "files": [
         {
           "name": "libfllama.so",
           "sha256": "f378c7f7d4c7619f13f7798c35172e67869a680ae28fbee893d7fe72be6f025f",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/linux-arm64-libfllama.so.gz",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/linux-arm64-libfllama.so.gz",
           "downloadSha256": "1cb733ccd52b9c24215ec3608246f2cc544329c0274d770db22c9dc3aa7fd188",
           "delivery": "bundle",
           "asset": "fllama_io.dart"
         },
         {
           "name": "libggml-base.so",
-          "sha256": "5923117447c66d4058da58b3148540ca21edd8cc34be627c0a3790221d064382",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/linux-arm64-libggml-base.so.gz",
-          "downloadSha256": "91e37572a38bb544d008549ce41fa0d640480a3ece0db781bfe5af643272404f",
+          "sha256": "35e7cc8f661d93dd1a1223b9aa1f2391aabdcbad8ddf62df79b691a3815b9af6",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/linux-arm64-libggml-base.so.gz",
+          "downloadSha256": "e97ab47c0dc8bee5a17e124ef5491aa92db91dd527e82fb059e42e9800ec1f76",
           "delivery": "bundle",
           "asset": "native/libggml-base"
         },
         {
           "name": "libggml-cpu-armv8.0_1.so",
           "sha256": "8c07272053428929e2d28e41c88ba60b08469e0c94ed3b412cf603884f9c53e8",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/linux-arm64-libggml-cpu-armv8.0_1.so.gz",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/linux-arm64-libggml-cpu-armv8.0_1.so.gz",
           "downloadSha256": "90d197ab9031e13ccd8486df7820dc2ed2f5e02c2528fd58b9971e6dd0f05c0d",
           "delivery": "bundle",
           "asset": "native/libggml-cpu-armv8.0_1"
@@ -212,7 +212,7 @@
         {
           "name": "libggml-cpu-armv8.2_1.so",
           "sha256": "93c826264d61fc1b94cfd69c7ddd4a88e188747348e0119221a603aa5d2fc03d",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/linux-arm64-libggml-cpu-armv8.2_1.so.gz",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/linux-arm64-libggml-cpu-armv8.2_1.so.gz",
           "downloadSha256": "5a599566a3401eca159c0f0e18c0476b55296613cfbd3fdc7d5cb1eb2660185e",
           "delivery": "bundle",
           "asset": "native/libggml-cpu-armv8.2_1"
@@ -220,7 +220,7 @@
         {
           "name": "libggml-cpu-armv8.2_2.so",
           "sha256": "c4286ad54572b1c765b24a7cd2bb7c221d13af2072fd7a080e477e7a074499e6",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/linux-arm64-libggml-cpu-armv8.2_2.so.gz",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/linux-arm64-libggml-cpu-armv8.2_2.so.gz",
           "downloadSha256": "536b56dc09ff8545501cfc47bc9f068b034279fc08ed77c624d3a17a0ab78ad9",
           "delivery": "bundle",
           "asset": "native/libggml-cpu-armv8.2_2"
@@ -228,7 +228,7 @@
         {
           "name": "libggml-cpu-armv8.2_3.so",
           "sha256": "35c3416a956f0006476f1cfcfd4675f9ddc13097c62435beb4cf5be7e49bedb1",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/linux-arm64-libggml-cpu-armv8.2_3.so.gz",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/linux-arm64-libggml-cpu-armv8.2_3.so.gz",
           "downloadSha256": "17636c2f946dfd4d4a071b2d49701cac7097aca5b6cb8201d70ff2383a5e1e86",
           "delivery": "bundle",
           "asset": "native/libggml-cpu-armv8.2_3"
@@ -236,7 +236,7 @@
         {
           "name": "libggml-cpu-armv8.6_1.so",
           "sha256": "1498c0b838a6e1e540969c016b975ec3e8a1ade7af2fbbd8e35c7b864faf4916",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/linux-arm64-libggml-cpu-armv8.6_1.so.gz",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/linux-arm64-libggml-cpu-armv8.6_1.so.gz",
           "downloadSha256": "88bbf7da7e4e6ecb0f97250c8226d87d8fd8d19e4a2fbce63033dfa4e18dc6b9",
           "delivery": "bundle",
           "asset": "native/libggml-cpu-armv8.6_1"
@@ -244,7 +244,7 @@
         {
           "name": "libggml-cpu-armv8.6_2.so",
           "sha256": "27b857aaad0f422b3f103b33cacaecf74d0a7545bcde119f47ab2d3c5fee8865",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/linux-arm64-libggml-cpu-armv8.6_2.so.gz",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/linux-arm64-libggml-cpu-armv8.6_2.so.gz",
           "downloadSha256": "bda7b90591cdc2c3fa729a89c5c7ffac29c145baa6187aa434d32535e974d828",
           "delivery": "bundle",
           "asset": "native/libggml-cpu-armv8.6_2"
@@ -252,7 +252,7 @@
         {
           "name": "libggml-cpu-armv9.2_1.so",
           "sha256": "1e0595a4dd84d5e79d97ff5b68003e0b9ac071213be85cc0ab411c09400cbcc4",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/linux-arm64-libggml-cpu-armv9.2_1.so.gz",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/linux-arm64-libggml-cpu-armv9.2_1.so.gz",
           "downloadSha256": "6971bf1b2513592329353cccee6e05416f2a80dbccc6c7e8d36e4a488d17a1a5",
           "delivery": "bundle",
           "asset": "native/libggml-cpu-armv9.2_1"
@@ -260,7 +260,7 @@
         {
           "name": "libggml-cpu-armv9.2_2.so",
           "sha256": "5abc9773f7daac92c8b56e23ca2b6e2e45eda439193aaaaf5e6b4f2bf3763fa1",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/linux-arm64-libggml-cpu-armv9.2_2.so.gz",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/linux-arm64-libggml-cpu-armv9.2_2.so.gz",
           "downloadSha256": "674a483bbff8d18548492ffba8cb60b71736b085930a5df9a5a46df02f63e082",
           "delivery": "bundle",
           "asset": "native/libggml-cpu-armv9.2_2"
@@ -268,7 +268,7 @@
         {
           "name": "libggml.so",
           "sha256": "871d42221b622b2264740ef1897505176213656ac0fd7b110f1ff543e51c08ba",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/linux-arm64-libggml.so.gz",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/linux-arm64-libggml.so.gz",
           "downloadSha256": "d64abe14941254ac2834145210c719fa73d13cbed84d9bd6159fe982b2db035b",
           "delivery": "bundle",
           "asset": "native/libggml"
@@ -276,7 +276,7 @@
         {
           "name": "libllama.so",
           "sha256": "217e858c2d6758e23421170d245857f4683a480ccb7bf971ee68ad9741dd83ac",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/linux-arm64-libllama.so.gz",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/linux-arm64-libllama.so.gz",
           "downloadSha256": "92691614ead478dc98d238797052e5b3423ae5800dd8d9cd2316686b07b1c6b3",
           "delivery": "bundle",
           "asset": "native/libllama"
@@ -284,7 +284,7 @@
         {
           "name": "libmtmd.so",
           "sha256": "e2d8a6956b23994d72eaf13bd1239b7c913ef5927b4330d6b2c8a03a96f1a16e",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/linux-arm64-libmtmd.so.gz",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/linux-arm64-libmtmd.so.gz",
           "downloadSha256": "68b1f89d430d620f5c8bae2cdbbf0d4096fcdbe2b5681b4f81d01dbca4a36306",
           "delivery": "bundle",
           "asset": "native/libmtmd"
@@ -292,29 +292,29 @@
       ]
     },
     "linux-x64": {
-      "runner": "ubuntu22 20261129.378.1",
+      "runner": "ubuntu22 20261207.385.1",
       "toolchain": "gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0, cmake version 3.31.6, Vulkan SDK 1.4.357.0",
       "files": [
         {
           "name": "libfllama.so",
-          "sha256": "b339fdd91752df40eadc9a815dde367fb9d3b59159848c579f07a3790dd4a735",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/linux-x64-libfllama.so.gz",
-          "downloadSha256": "d60ee6318103e7b89afeaba53c42e1207961b92472c1d7b69b0ea75dc5d1dfd5",
+          "sha256": "deda7c229c12ef1c2c0f5ae021a68003251dcfacf13b9498ba662abc46ea6a3f",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/linux-x64-libfllama.so.gz",
+          "downloadSha256": "8497c39d77c307e7ec362c930d33d36d4ccb0dcfb1b3d832efd8971b19409ad5",
           "delivery": "bundle",
           "asset": "fllama_io.dart"
         },
         {
           "name": "libggml-base.so",
-          "sha256": "b2ba5b13cd39e0e352aa835be5b3a9e841334c9a7992d1786dd89db053af6b1c",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/linux-x64-libggml-base.so.gz",
-          "downloadSha256": "ceb34e1ac5451fe10a5f3107d171048035152aa6047e69d02267a964bdcdfaf2",
+          "sha256": "323182fa6641fbd8f4d98ed39abcf17372ea21f6463adf8100c3bdf6fd8073b8",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/linux-x64-libggml-base.so.gz",
+          "downloadSha256": "01f94bc58978d40b632f5c277bf8d84df145a75ed7d8e6883cebaf003d02039d",
           "delivery": "bundle",
           "asset": "native/libggml-base"
         },
         {
           "name": "libggml-cpu-alderlake.so",
           "sha256": "4930a9736646cf7220da4abefe5a6941f11a997ab52b0b080c041da6d7ad4b6f",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/linux-x64-libggml-cpu-alderlake.so.gz",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/linux-x64-libggml-cpu-alderlake.so.gz",
           "downloadSha256": "aaf225402aca15dee7ebca52db8be4a9f3de88cd01224c0b0871ef07087ddfed",
           "delivery": "bundle",
           "asset": "native/libggml-cpu-alderlake"
@@ -322,7 +322,7 @@
         {
           "name": "libggml-cpu-cannonlake.so",
           "sha256": "70d159d47834a9751908eaed9042fe2c0e69e7d945dcfd21b00985784f79d137",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/linux-x64-libggml-cpu-cannonlake.so.gz",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/linux-x64-libggml-cpu-cannonlake.so.gz",
           "downloadSha256": "96e8066d0d4d5376826e8e2b1f4d84c2597bad495a4adf39baad3fea3b1cae9a",
           "delivery": "bundle",
           "asset": "native/libggml-cpu-cannonlake"
@@ -330,7 +330,7 @@
         {
           "name": "libggml-cpu-cascadelake.so",
           "sha256": "02300fd4153005f047072cbbf99b2ea98f0457e3140643e6b1b1bc94283dc4ed",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/linux-x64-libggml-cpu-cascadelake.so.gz",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/linux-x64-libggml-cpu-cascadelake.so.gz",
           "downloadSha256": "a3985d13b6ef0f2a667e183dbe471eb8363dc90cc7ea1ae0d92964c1aff142dd",
           "delivery": "bundle",
           "asset": "native/libggml-cpu-cascadelake"
@@ -338,7 +338,7 @@
         {
           "name": "libggml-cpu-cooperlake.so",
           "sha256": "4fa1132c8c9928646ee0512bbd257e41086362c46f97c592b1f6b00006b8fc56",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/linux-x64-libggml-cpu-cooperlake.so.gz",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/linux-x64-libggml-cpu-cooperlake.so.gz",
           "downloadSha256": "788f911f5f9cd9ba2c00979359d58870547902e43fdbacb45a7b66f959c5ea18",
           "delivery": "bundle",
           "asset": "native/libggml-cpu-cooperlake"
@@ -346,7 +346,7 @@
         {
           "name": "libggml-cpu-haswell.so",
           "sha256": "0c2a89b4743b3aa5330d4fee9d18e14101387b9979cd60cb29ff9f78bfa4b4f6",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/linux-x64-libggml-cpu-haswell.so.gz",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/linux-x64-libggml-cpu-haswell.so.gz",
           "downloadSha256": "d379e125b8458349a97c86d9269bd43c38b27f0592473fa9e569d42119b6ffde",
           "delivery": "bundle",
           "asset": "native/libggml-cpu-haswell"
@@ -354,7 +354,7 @@
         {
           "name": "libggml-cpu-icelake.so",
           "sha256": "fd99d65875470fb745872ad63d86726e344f260d853b0ada0b0197e2a2a632c7",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/linux-x64-libggml-cpu-icelake.so.gz",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/linux-x64-libggml-cpu-icelake.so.gz",
           "downloadSha256": "670c170966cb0cac82fa81118ac8c9be478d91ae920ec404d502ea53c16d0dee",
           "delivery": "bundle",
           "asset": "native/libggml-cpu-icelake"
@@ -362,7 +362,7 @@
         {
           "name": "libggml-cpu-ivybridge.so",
           "sha256": "b9932d4c426048675fd982613e060f4d1829a8814dfa01926f40666d7370f9f9",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/linux-x64-libggml-cpu-ivybridge.so.gz",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/linux-x64-libggml-cpu-ivybridge.so.gz",
           "downloadSha256": "1381d5da6c519ce5ddcc5877a2c00478d8b3154f3f16b17178bca075d46c4a5a",
           "delivery": "bundle",
           "asset": "native/libggml-cpu-ivybridge"
@@ -370,7 +370,7 @@
         {
           "name": "libggml-cpu-piledriver.so",
           "sha256": "4811d0b221f598b65a298b53a8c60721f2e704959d0a2e51e20ee9777c578745",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/linux-x64-libggml-cpu-piledriver.so.gz",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/linux-x64-libggml-cpu-piledriver.so.gz",
           "downloadSha256": "6f5528bb31badfe7846892d6515c5b7a5f1551f4de5c952bfeef71c95dbc43fe",
           "delivery": "bundle",
           "asset": "native/libggml-cpu-piledriver"
@@ -378,7 +378,7 @@
         {
           "name": "libggml-cpu-sandybridge.so",
           "sha256": "58b33c5e3dcd988db481dd94e1a43690639808387f517cfc1b8c7593f6b2f64c",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/linux-x64-libggml-cpu-sandybridge.so.gz",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/linux-x64-libggml-cpu-sandybridge.so.gz",
           "downloadSha256": "e3677d9905705b4b48d16356d07472485770673e15598bfcc60d651d82680854",
           "delivery": "bundle",
           "asset": "native/libggml-cpu-sandybridge"
@@ -386,7 +386,7 @@
         {
           "name": "libggml-cpu-sapphirerapids.so",
           "sha256": "a23163ddcb2fd7efa99edd40c2ddaaf5a9779f7ab47d3adcfb072cb970f597a8",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/linux-x64-libggml-cpu-sapphirerapids.so.gz",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/linux-x64-libggml-cpu-sapphirerapids.so.gz",
           "downloadSha256": "7d240ea8397de6f7eaf1bf64496d45948d748510ab3f19786dfa66be570fd757",
           "delivery": "bundle",
           "asset": "native/libggml-cpu-sapphirerapids"
@@ -394,7 +394,7 @@
         {
           "name": "libggml-cpu-skylakex.so",
           "sha256": "103a315a25e4e4fdc0496c82a26ece1841ae5c88f3cc07384ab770f6b166c361",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/linux-x64-libggml-cpu-skylakex.so.gz",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/linux-x64-libggml-cpu-skylakex.so.gz",
           "downloadSha256": "2501065ee326a1cb6c3c16bd71313a8051e7f9e5a4c3ceb61bb374f1a00475d3",
           "delivery": "bundle",
           "asset": "native/libggml-cpu-skylakex"
@@ -402,7 +402,7 @@
         {
           "name": "libggml-cpu-sse42.so",
           "sha256": "812d8f3f1fd404a705533d8ab0521ce675e257b1a3d36de9a5b341a022784f71",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/linux-x64-libggml-cpu-sse42.so.gz",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/linux-x64-libggml-cpu-sse42.so.gz",
           "downloadSha256": "698e70da2a16de084e3cf87a8869437316057c7ea201258cc1f3f9180f7c99c9",
           "delivery": "bundle",
           "asset": "native/libggml-cpu-sse42"
@@ -410,7 +410,7 @@
         {
           "name": "libggml-cpu-x64.so",
           "sha256": "606d5df608b1e17b29bfa22f56811553dbb42941802a49c861bd59ddfac161ce",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/linux-x64-libggml-cpu-x64.so.gz",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/linux-x64-libggml-cpu-x64.so.gz",
           "downloadSha256": "e1ea13b30f6d3a3dfd33cd1a377975990b95dcf262cc03f6fc09eb8cea04e64b",
           "delivery": "bundle",
           "asset": "native/libggml-cpu-x64"
@@ -418,7 +418,7 @@
         {
           "name": "libggml-cpu-zen4.so",
           "sha256": "6c9c75da8eb751f8d32dd05eba120d42215988aafaee3e65c6138522302e4682",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/linux-x64-libggml-cpu-zen4.so.gz",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/linux-x64-libggml-cpu-zen4.so.gz",
           "downloadSha256": "b9e159a878e48d433496eb401e25c247cefd8ebde6d83985d12901389f8e13cb",
           "delivery": "bundle",
           "asset": "native/libggml-cpu-zen4"
@@ -426,7 +426,7 @@
         {
           "name": "libggml.so",
           "sha256": "c47fca97e25da4e2a5b76b75f8abe356d7beb78f3c804c19874ee64044076329",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/linux-x64-libggml.so.gz",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/linux-x64-libggml.so.gz",
           "downloadSha256": "d811e5860cb39555b794b90f087d556692f56a4a524349c039233133f8deddda",
           "delivery": "bundle",
           "asset": "native/libggml"
@@ -434,7 +434,7 @@
         {
           "name": "libllama.so",
           "sha256": "2c730cffbfc398ef5c88afc39f52cda9589fe957c992ca3bf522994a057d8f7b",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/linux-x64-libllama.so.gz",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/linux-x64-libllama.so.gz",
           "downloadSha256": "320394987f4b00e06d985206ef48d461d1b90e90459e44e1333005f9dc819609",
           "delivery": "bundle",
           "asset": "native/libllama"
@@ -442,7 +442,7 @@
         {
           "name": "libmtmd.so",
           "sha256": "92831c217df016d3e74fb3b0f62355b28dbc1f166a93eb0fa533aae863e16f2b",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/linux-x64-libmtmd.so.gz",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/linux-x64-libmtmd.so.gz",
           "downloadSha256": "8a814ceb71cba1569f46316b2188bed3b98755d4cd651865a3209ea68e80bd90",
           "delivery": "bundle",
           "asset": "native/libmtmd"
@@ -450,7 +450,7 @@
         {
           "name": "libggml-vulkan.so",
           "sha256": "6c09749aff59a448db4f6bd766197c8ff2ed5f3d6710baeec21fd888bc0cb7fe",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/linux-x64-libggml-vulkan.so.gz",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/linux-x64-libggml-vulkan.so.gz",
           "downloadSha256": "81c7333106e949403b407ae148d9234cff606eff9b5ae698365a09ff98260fe3",
           "delivery": "runtime",
           "pack": "vulkan"
@@ -458,218 +458,218 @@
       ]
     },
     "macos-arm64": {
-      "runner": "macos15 20261130.0572.1",
+      "runner": "macos15 20261207.0585.1",
       "toolchain": "Xcode 16.4, cmake version 4.5.1",
       "minOSVersion": 12,
       "files": [
         {
           "name": "libfllama.dylib",
-          "sha256": "29c2f93d92f843c948237c8d6e3005f0dd7cad1edec790e9eaf1f64f54c2019f",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/macos-arm64-libfllama.dylib.gz",
-          "downloadSha256": "d4de26700a5679e2b79728b240f3a53295d1f86447c1ff9ca518902483acac9f",
+          "sha256": "69e96ca6e65c38f9bc043b31ae8aaa1d8bd9d3e00980180f4aab2fa10dc971d5",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/macos-arm64-libfllama.dylib.gz",
+          "downloadSha256": "b303a2f7c9ad6a596fd12d3bafc250795baa0ac94273a107235063ebc1d0c7d0",
           "delivery": "bundle",
           "asset": "fllama_io.dart"
         }
       ]
     },
     "macos-x64": {
-      "runner": "macos15 20261130.0572.1",
+      "runner": "macos15 20261207.0585.1",
       "toolchain": "Xcode 16.4, cmake version 4.5.1",
       "minOSVersion": 12,
       "files": [
         {
           "name": "libfllama.dylib",
-          "sha256": "d808445243d127dcc7363d6c8ac5aa39ae47acfb811701ba036ebc62727ee188",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/macos-x64-libfllama.dylib.gz",
-          "downloadSha256": "7abb8f7cf4085fce3ea9f638831c5d5193032fe58ef378acf66e153e38a499be",
+          "sha256": "574264421107012d3c1e0b14b6f0211cbb3a52cd69b1490bbaeb46093b4bfde4",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/macos-x64-libfllama.dylib.gz",
+          "downloadSha256": "184205f49f15557abdb04767aa56d060369f8509e8d356c6f59f15a93ae9f796",
           "delivery": "bundle",
           "asset": "fllama_io.dart"
         }
       ]
     },
     "windows-arm64": {
-      "runner": "win11-vs2026-arm64 20261127.230.1",
+      "runner": "win11-vs2026-arm64 20261207.238.1",
       "toolchain": "Visual Studio 18.12.1, cmake version 4.5.1, ClangCL",
       "files": [
         {
           "name": "fllama.dll",
-          "sha256": "6b92bcf77262fc80638d9d503b62ef2dbdeecc03bcfc09b2e5cf796100695105",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/windows-arm64-fllama.dll.gz",
-          "downloadSha256": "d6158c538c2afe0a8ca92a0324984d3bf9cfd59a6fdcfa8cf2345a64e706dfbe",
+          "sha256": "6a149170fd99da536ef23e41423dba2c7bf973a97d44fda9974edd389b6151d3",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/windows-arm64-fllama.dll.gz",
+          "downloadSha256": "679b663fdeca3a7a49d2815d2cd4b371ef46227efaa503b588f6d3de55f6c29f",
           "delivery": "bundle",
           "asset": "fllama_io.dart"
         },
         {
           "name": "ggml-base.dll",
-          "sha256": "96400711502552e1254c8b13a38c29c44c3a273257219525f209403b43234875",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/windows-arm64-ggml-base.dll.gz",
-          "downloadSha256": "8c2474868e67fdf8a2598ec96555252a24f399d28018c9ac7b1397adbbbacd03",
+          "sha256": "fddb0bc18b6b4ee659a624d3a5e6087471c7f3988500b544b6d5c38a80416876",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/windows-arm64-ggml-base.dll.gz",
+          "downloadSha256": "51929738e9595f353c2d05e3a01ffbd9f737291a91ae5facc9d93342ce5b6a91",
           "delivery": "bundle",
           "asset": "native/ggml-base"
         },
         {
           "name": "ggml-cpu-armv8.0.dll",
-          "sha256": "ac79f3462c83439059673b9884093a4c0eda179864c915af3a86d9727e2e79c5",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/windows-arm64-ggml-cpu-armv8.0.dll.gz",
-          "downloadSha256": "51a861d6d73dcace24e0a6f777c6fbd71f667d7f11e02a89168fd345775ed91b",
+          "sha256": "fc78a6f828c1ea9dd4aab68aecdedb25ac2433bbadba06b5d88caf2e0badf1d0",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/windows-arm64-ggml-cpu-armv8.0.dll.gz",
+          "downloadSha256": "28d04c930998e581b15c85e57ae734a9f10b154c05bda4640cd31a8057a8fdab",
           "delivery": "bundle",
           "asset": "native/ggml-cpu-armv8.0"
         },
         {
           "name": "ggml-cpu-armv8.2-dotprod.dll",
-          "sha256": "f3b89c7f6f05839022afbf9c6ef5e0ccba1b5d4394d04f67c0d160f03be6afd0",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/windows-arm64-ggml-cpu-armv8.2-dotprod.dll.gz",
-          "downloadSha256": "b56a0ef9f9b4ebedaf96d212345bf741a2e2d977b237259962a411128dcd095f",
+          "sha256": "917363e7438f11338c737db678fe923bdc46c51987c25efb3d77a602ff26dacd",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/windows-arm64-ggml-cpu-armv8.2-dotprod.dll.gz",
+          "downloadSha256": "a7c9a6b075cf65e979042fe9d138982427f97a6be275aa0093a19702960ace2e",
           "delivery": "bundle",
           "asset": "native/ggml-cpu-armv8.2-dotprod"
         },
         {
           "name": "ggml.dll",
-          "sha256": "d41c4f8dff71b9e744e36b7bb212334dbf555d3ad1031d18baa5a7a27e305e45",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/windows-arm64-ggml.dll.gz",
-          "downloadSha256": "1930f42d04223052e95132d77ae82085e424761d717fe6bdfb1d213d0e29f03b",
+          "sha256": "28b5afc1e9f0a16ef8998d29621c43cf9699f6063d37d9dda27b3982c2389d42",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/windows-arm64-ggml.dll.gz",
+          "downloadSha256": "028f53b929c0671a70c0da69b468ea83322857c62eb0a94bac1edf86e2ee6163",
           "delivery": "bundle",
           "asset": "native/ggml"
         },
         {
           "name": "llama.dll",
-          "sha256": "661774db3cc3e0df6f1411f7c24686cfc422d4fce07bfaa1760c28ddf5eba3cf",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/windows-arm64-llama.dll.gz",
-          "downloadSha256": "97310a7e8fbce731cd30390a25059539a95ca42e1b103cd0fff89dd81cf127a5",
+          "sha256": "2599f9446094bb4e9b04f0f7249a48fc1c040881e1297d718356b37c296febe6",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/windows-arm64-llama.dll.gz",
+          "downloadSha256": "29da18222e185a794ba7cb1a066ad6a4a189218c07df44c000d6fe9bfa11bc18",
           "delivery": "bundle",
           "asset": "native/llama"
         },
         {
           "name": "mtmd.dll",
-          "sha256": "ca846b6d10a6cc05b0842c10d1de8010118ab0ef83bcad4737712931c3350317",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/windows-arm64-mtmd.dll.gz",
-          "downloadSha256": "990be3519fc83bafee4c6f172e0b481829debfcc8dec2735155cc9574d142003",
+          "sha256": "e608627598b9a654523b15386900ca5ff423056286862c30f7bb7e57972fd949",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/windows-arm64-mtmd.dll.gz",
+          "downloadSha256": "d2f2f812f5c4ac87cc7d30649f2d8507bfeaca295f92e311f5b4fd0502d44c39",
           "delivery": "bundle",
           "asset": "native/mtmd"
         }
       ]
     },
     "windows-x64": {
-      "runner": "win22 20261129.381.1",
+      "runner": "win22 20261207.389.1",
       "toolchain": "Visual Studio 17.14.45, cmake version 3.31.6, MSVC, Vulkan SDK 1.4.357.0",
       "files": [
         {
           "name": "fllama.dll",
-          "sha256": "e06e363e0dedf5aa34183c44db6aea9bec39d616e164eee29ef0288556a9d8a8",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/windows-x64-fllama.dll.gz",
-          "downloadSha256": "eb0359c9d07232862ea2509d62bd494d08426db3a6cd86fcb83594c5e1211506",
+          "sha256": "4c3ce304608198470984c581ddb69d211bea5b60ea4e05042ca1f260c815d935",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/windows-x64-fllama.dll.gz",
+          "downloadSha256": "bbdd5c8d076e5f7923b2e1dcdb0f43af738103e333f3d8c9f0446a239dd059f5",
           "delivery": "bundle",
           "asset": "fllama_io.dart"
         },
         {
           "name": "ggml-base.dll",
-          "sha256": "e1da446e24cace9ac4d009477d9a456291f67c566d9cd52c0524eb4cf1c1dcf4",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/windows-x64-ggml-base.dll.gz",
-          "downloadSha256": "c5d935098dea05cce5a792af9f08b82bdf021b95eafb95cb7c6dbd4197eeb358",
+          "sha256": "4369640bebf106b88d2a14d94a22f1d099589fe6e5828dbed1d1a7ae3788228d",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/windows-x64-ggml-base.dll.gz",
+          "downloadSha256": "c7b635da82236d7e70cb9af906eeec68f03f831840bd3065ad2f675314f00ae1",
           "delivery": "bundle",
           "asset": "native/ggml-base"
         },
         {
           "name": "ggml-cpu-alderlake.dll",
-          "sha256": "7134d696b58a23707c5019e22fa73dda189b7c5c7d76d0605072fb86a2d0043d",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/windows-x64-ggml-cpu-alderlake.dll.gz",
-          "downloadSha256": "87ef064d72a90ab9e581b0b4f8e1339476396b9054f67a7deca720b8d072a98b",
+          "sha256": "26f6f657692d553181501947848dbc711e953acc04d6824cb05717798e080ddc",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/windows-x64-ggml-cpu-alderlake.dll.gz",
+          "downloadSha256": "ee9e5b4ccadf2214d58cf857b543bfbc8e6924bb8f4311453b126307c42ecc82",
           "delivery": "bundle",
           "asset": "native/ggml-cpu-alderlake"
         },
         {
           "name": "ggml-cpu-cannonlake.dll",
-          "sha256": "dec64b2e7a047c4a7496608755d40423db3f7c8ef38539aa4c9b04bb99f1e344",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/windows-x64-ggml-cpu-cannonlake.dll.gz",
-          "downloadSha256": "011e2900efa1fe311099e65fb51572eefc1780b97a92d0b375244eff8ecd7231",
+          "sha256": "34c8fb31527b1abbea0839e4a581d0b3303e9690ad5ab43d7195591262ad39be",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/windows-x64-ggml-cpu-cannonlake.dll.gz",
+          "downloadSha256": "087972a22ffc70fca6439ad0a6f87cebeb0c4d8e7d03a5d749c85cf8b1a06d0e",
           "delivery": "bundle",
           "asset": "native/ggml-cpu-cannonlake"
         },
         {
           "name": "ggml-cpu-cascadelake.dll",
-          "sha256": "e5b429bc8af0c1d3554275f3aa7cf209d3c19679da4e06ddd44c49b74c8cc955",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/windows-x64-ggml-cpu-cascadelake.dll.gz",
-          "downloadSha256": "1515698ea58f1ad35ef0f062989fc7473be577e680f76e3bb022ad2583f65980",
+          "sha256": "211e3da455dafc4f3c6274b4e10565df7566cad69e206df7f61a1297a7312f3f",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/windows-x64-ggml-cpu-cascadelake.dll.gz",
+          "downloadSha256": "2b04597d1a152f4902b7be017e929d2504fd484767bd9fdf52215170451d2038",
           "delivery": "bundle",
           "asset": "native/ggml-cpu-cascadelake"
         },
         {
           "name": "ggml-cpu-haswell.dll",
-          "sha256": "041033e92654443cfd285e94a46bacdb5ff14514e80faca3a4da173681ef0d25",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/windows-x64-ggml-cpu-haswell.dll.gz",
-          "downloadSha256": "838927c2fe79f7edc4ed0b0f53530a62786176faf429396cafd96ad2127794f8",
+          "sha256": "20841ddc75a4f0a09a3a73796899bc4c34f341798d504e3ac14e5bbf545a330e",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/windows-x64-ggml-cpu-haswell.dll.gz",
+          "downloadSha256": "f5c714d54d7f5e79fb59c3e6c416696595b84fe7f424c56176eab4df97e3af78",
           "delivery": "bundle",
           "asset": "native/ggml-cpu-haswell"
         },
         {
           "name": "ggml-cpu-icelake.dll",
-          "sha256": "91dc0388d2779b5fb3ddfc98e4134cd515a30de24ad53abe1fe6914c87c7caaf",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/windows-x64-ggml-cpu-icelake.dll.gz",
-          "downloadSha256": "5714646b1f38ee991aef620750b49038309686680366dbd3b7fe835d261716f9",
+          "sha256": "c8141bcc50bd5809498b95e0a32dfe6dd2715c5782297c429615f5cc52021afa",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/windows-x64-ggml-cpu-icelake.dll.gz",
+          "downloadSha256": "05d30eeaf74dba596b792960f07227fff0ac074631272040bf8909bbf1cff5a2",
           "delivery": "bundle",
           "asset": "native/ggml-cpu-icelake"
         },
         {
           "name": "ggml-cpu-sandybridge.dll",
-          "sha256": "6c7a73bbab8c04d3901c42b0ef5959be9e2482552486492d64f1d4eea17a4535",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/windows-x64-ggml-cpu-sandybridge.dll.gz",
-          "downloadSha256": "c0dcd4d6c12ba05bf513d9bc566731d28a539c4ce5f142ba95e5ffb5ccf219d7",
+          "sha256": "985c9c7934c5258c1e1a098c5674aef030d1b28ebcb45f98727b965ac9cc7e44",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/windows-x64-ggml-cpu-sandybridge.dll.gz",
+          "downloadSha256": "6738bdff34fea17ad0a9b1d9b36f65fc8dcc7f707a331e4b53ee377b5e0ff0ad",
           "delivery": "bundle",
           "asset": "native/ggml-cpu-sandybridge"
         },
         {
           "name": "ggml-cpu-skylakex.dll",
-          "sha256": "ae55e1b4cd0507a3414b1ede46a42c2c18cbc38245f8de2b5b6a6c6ffa4b1dc5",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/windows-x64-ggml-cpu-skylakex.dll.gz",
-          "downloadSha256": "643b555e4e45f2a1d7b1dcea71661acafd8c1ff73ab4af57973e7d54de37d4c0",
+          "sha256": "c9249a16166dc18ac8e182bba8595ad52d0af5b4f42becccc3caf715903be77f",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/windows-x64-ggml-cpu-skylakex.dll.gz",
+          "downloadSha256": "2438a631a42aab2146a0f8e84f398fa5f19d44ab35919c709bce191db7b4346f",
           "delivery": "bundle",
           "asset": "native/ggml-cpu-skylakex"
         },
         {
           "name": "ggml-cpu-sse42.dll",
-          "sha256": "c2da0490b2dcc3b383f502e22cd775d11297a0d8affce9ed41e30d1424f5b59e",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/windows-x64-ggml-cpu-sse42.dll.gz",
-          "downloadSha256": "fbc71d25557b416632017a3eefca0d5d50a6e53364196cfc02dbae5b6718d426",
+          "sha256": "18f4fb50a44392fa9fd6404335cb146c13c320039294ed455dfc5489580ce6ab",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/windows-x64-ggml-cpu-sse42.dll.gz",
+          "downloadSha256": "6035b2e654fbb0e1413f2e0ea6ec08112291cb83b3cae800b5f2944c1ac3fafc",
           "delivery": "bundle",
           "asset": "native/ggml-cpu-sse42"
         },
         {
           "name": "ggml-cpu-x64.dll",
-          "sha256": "e4b7878e91f53282746d5511385e1df6ed599b6b344ca4b3339aa5210dbcdee1",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/windows-x64-ggml-cpu-x64.dll.gz",
-          "downloadSha256": "e48e8006ebb13dc19830a2288809d431faec26dd02833d4de5e1b2ac9720cd5d",
+          "sha256": "af08e691d712c6dcafbdc08cee448606f71cd8169e088c6b293a0d53736b2b00",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/windows-x64-ggml-cpu-x64.dll.gz",
+          "downloadSha256": "d5fe9fe3cb19189270096e47d205707c55a9f5536515eeef05a529de59abdf60",
           "delivery": "bundle",
           "asset": "native/ggml-cpu-x64"
         },
         {
           "name": "ggml.dll",
-          "sha256": "1337c354d4dee09853b00e7395d3359927e40509936135746cb9293bac25ef95",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/windows-x64-ggml.dll.gz",
-          "downloadSha256": "a0a081e4ab1749fe648f1c5febc947622e1a57c5e910c5e6cf7f8b93878da92e",
+          "sha256": "4a5dad2ebf1133529749557d169fee076d9399a370d23943bba52ec867a4430d",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/windows-x64-ggml.dll.gz",
+          "downloadSha256": "e067f813f696ddf6cdbda1dc80eb60834f2ee7c6fc1e972dae32bee4638a71c9",
           "delivery": "bundle",
           "asset": "native/ggml"
         },
         {
           "name": "llama.dll",
-          "sha256": "8a9c0855a11bd5b9848dfc02a5229e2903c02d15e4bacb6d803c4267a8df7cfb",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/windows-x64-llama.dll.gz",
-          "downloadSha256": "14c7e37d9972b91cb701bdea9a152d816254c2f1c6ee5d71681271aadc5d3ca8",
+          "sha256": "808cb5fb65ccbe8b06d58a8284e75a1027ccb3ab4ad31e859f3947e7d5a96c95",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/windows-x64-llama.dll.gz",
+          "downloadSha256": "888a68fa033c3c931c0c520b35f1ec81b9325433757bf779c3c6595ab33b88a8",
           "delivery": "bundle",
           "asset": "native/llama"
         },
         {
           "name": "mtmd.dll",
-          "sha256": "a654deda70a95ac10ac92cf851e080336d15150110e2d8c84baea347b1066732",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/windows-x64-mtmd.dll.gz",
-          "downloadSha256": "387d10e136cab5c1a4c39a5aaf0d93c200eaf64aead413531f9d4849f72d2e22",
+          "sha256": "4814748e7f5e5804358f87a4db732bcac97faab1181e306e6a87d1741f97507b",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/windows-x64-mtmd.dll.gz",
+          "downloadSha256": "4a28378f66bab36a6ef0cf4841e06d07805c5248a95a0725bbb5c74b4dd9fad2",
           "delivery": "bundle",
           "asset": "native/mtmd"
         },
         {
           "name": "ggml-vulkan.dll",
-          "sha256": "bc5d2055b0cbe3c244e023607a45719c756864b10a740bd87fc6ad2f24f9cd47",
-          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/windows-x64-ggml-vulkan.dll.gz",
-          "downloadSha256": "65531cf59e72fc650bb9b8ea7d9d34419013b936ba525c8380e65d343520f175",
+          "sha256": "97dd68452c68ca3b03294be9df41641391a1b5f551ead3dc46c7da56341b365c",
+          "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/windows-x64-ggml-vulkan.dll.gz",
+          "downloadSha256": "bfe173eb347615b9ae0e88d9dca932085c150c1d7aa8ca66e9e38c382be34991",
           "delivery": "runtime",
           "pack": "vulkan"
         }
