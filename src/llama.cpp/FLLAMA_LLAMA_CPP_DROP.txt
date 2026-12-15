@@ -7,8 +7,8 @@ Source subject: HIP: implement a dpp path for warp_prefix_inclusive_sum (#32867)
 Source date:   2026-12-06
 Build number:  b13035 (git rev-list --count HEAD)
 
-Native and web use this exact upstream commit. wllama eab61b0 pins an older
-llama.cpp (63e22e6); web_build/wllama.patch moves its gitlink to this commit.
+Native and web use this exact upstream commit. wllama 2a188bc pins an older
+llama.cpp (d270642); web_build/wllama.patch moves its gitlink to this commit.
 tool/kiln/build_web.dart applies patches/llama.cpp to its clone;
 test/llama_cpp_pin_test.dart checks both.
 

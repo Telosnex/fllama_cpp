@@ -1,5 +1,5 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 4fbef69..4063017 100644
+index a301802..dae25ee 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -24,10 +24,13 @@ set(WLLAMA_LINK_OPTIONS
@@ -12,13 +12,13 @@ index 4fbef69..4063017 100644
 +    # fllama: std::localtime / strftime need the _localtime_js import.
 +    -sDEFAULT_LIBRARY_FUNCS_TO_INCLUDE=_localtime_js
      -sALLOW_MEMORY_GROWTH=1
-     -sFORCE_FILESYSTEM=1
+     -sFILESYSTEM=0 # files are handled by cpp/wllama-patch.cpp
 -    -sEXPORTED_FUNCTIONS=_main,_wllama_malloc,_wllama_start,_wllama_action,_wllama_exit,_wllama_debug,_wllama_rpc_serve
 +    -sEXPORTED_FUNCTIONS=_main,_wllama_malloc,_wllama_start,_wllama_action,_wllama_exit,_wllama_unload,_wllama_debug,_wllama_rpc_serve
-     -sEXPORTED_RUNTIME_METHODS=ccall,cwrap,HEAPU8,MEMFS,FS,mmapAlloc,ENV,wasmMemory
+     -sEXPORTED_RUNTIME_METHODS=ccall,cwrap,HEAPU8,ENV,wasmMemory
      -sNO_EXIT_RUNTIME=1
      -sIMPORTED_MEMORY=1
-@@ -65,7 +68,7 @@ if (WLLAMA_COMPAT)
+@@ -62,7 +65,7 @@ if (WLLAMA_COMPAT)
          -fwasm-exceptions
          -sMAXIMUM_MEMORY=4096MB
          -sASYNCIFY=1
@@ -27,7 +27,7 @@ index 4fbef69..4063017 100644
      )
  else()
      # 32-bit memory like compat: about 12% faster on CPU than Memory64
-@@ -76,7 +79,7 @@ else()
+@@ -73,7 +76,7 @@ else()
          -sMAXIMUM_MEMORY=4096MB
          -fwasm-exceptions
          -sJSPI
@@ -37,10 +37,10 @@ index 4fbef69..4063017 100644
  endif()
  
 diff --git a/cpp/glue.hpp b/cpp/glue.hpp
-index 1c0b84a..3657b41 100644
+index 90ef5fc..8c6a1e2 100644
 --- a/cpp/glue.hpp
 +++ b/cpp/glue.hpp
-@@ -606,6 +606,8 @@ struct glue_msg_load_res
+@@ -608,6 +608,8 @@ struct glue_msg_load_res
    GLUE_FIELD(int, audio_output_rate)
    GLUE_FIELD(int, audio_output_channels)
    GLUE_FIELD(arr_str, audio_voices)
@@ -49,7 +49,7 @@ index 1c0b84a..3657b41 100644
  };
  
  /////////
-@@ -670,6 +672,7 @@ struct glue_msg_systemone_res
+@@ -672,6 +674,7 @@ struct glue_msg_systemone_res
  {
    GLUE_HANDLER("sys1_res")
    GLUE_FIELD(bool, success)
@@ -58,7 +58,7 @@ index 1c0b84a..3657b41 100644
  };
  
 diff --git a/cpp/wllama-context.h b/cpp/wllama-context.h
-index d742491..b0f615a 100644
+index d0c54be..7519fcb 100644
 --- a/cpp/wllama-context.h
 +++ b/cpp/wllama-context.h
 @@ -593,6 +593,7 @@ struct wllama_context
@@ -115,9 +115,9 @@ index d742491..b0f615a 100644
 -          meta->chat_params,
 +          *chat_params,
            dummy_files,
-           chat_session);
-       body = std::move(body_parsed);
-@@ -1217,6 +1254,7 @@ struct wllama_context
+           chat_session,
+           /* allow_media_marker_parts */ is_asr);
+@@ -1236,6 +1273,7 @@ struct wllama_context
      res.audio_output_rate.value = server_meta.has_cap_tts ? mtmd_gen_audio_get_info(shared_mctx).sample_rate : 0;
      res.audio_output_channels.value = server_meta.has_cap_tts ? mtmd_gen_audio_get_info(shared_mctx).n_channels : 0;
      res.audio_voices.arr = server_meta.tts_voices;
@@ -125,7 +125,7 @@ index d742491..b0f615a 100644
      return res;
    }
  
-@@ -1403,70 +1441,89 @@ struct wllama_context
+@@ -1422,70 +1460,89 @@ struct wllama_context
      PARSE_REQ(glue_msg_systemone_req);
      glue_msg_systemone_res res;
  
@@ -257,7 +257,7 @@ index d742491..b0f615a 100644
      return res;
    }
  
-@@ -1915,7 +1972,7 @@ struct wllama_context
+@@ -1934,7 +1991,7 @@ struct wllama_context
        {
          scores.push_back(dreq.scores[i_result++]);
        }
@@ -313,17 +313,17 @@ index 0474154..02f6657 100644
  {
    try
 diff --git a/llama.cpp b/llama.cpp
-index 63e22e6..8e821c7 160000
+index d270642..8e821c7 160000
 --- a/llama.cpp
 +++ b/llama.cpp
 @@ -1 +1 @@
--Subproject commit 63e22e63bce2ced463934c8a83f660bcc7534d69
+-Subproject commit d270642232e6a6c92a5d4522a163b95efd842b1a
 +Subproject commit 8e821c7292c94a291e9b8e8ae4b4bf0debcb0e5b
 diff --git a/src/glue/messages.ts b/src/glue/messages.ts
-index 8abb849..b16a73d 100644
+index b3a0755..4fcee0c 100644
 --- a/src/glue/messages.ts
 +++ b/src/glue/messages.ts
-@@ -549,6 +549,11 @@ export const GLUE_MESSAGE_PROTOTYPES: { [name: string]: GlueMessageProto } = {
+@@ -559,6 +559,11 @@ export const GLUE_MESSAGE_PROTOTYPES: { [name: string]: GlueMessageProto } = {
          "type": "arr_str",
          "name": "audio_voices",
          "isNullable": false
@@ -335,7 +335,7 @@ index 8abb849..b16a73d 100644
        }
      ]
    },
-@@ -686,6 +691,11 @@ export const GLUE_MESSAGE_PROTOTYPES: { [name: string]: GlueMessageProto } = {
+@@ -696,6 +701,11 @@ export const GLUE_MESSAGE_PROTOTYPES: { [name: string]: GlueMessageProto } = {
          "name": "success",
          "isNullable": false
        },
@@ -347,7 +347,7 @@ index 8abb849..b16a73d 100644
        {
          "type": "int",
          "name": "req_id",
-@@ -1138,6 +1148,7 @@ export interface GlueMsgLoadRes {
+@@ -1150,6 +1160,7 @@ export interface GlueMsgLoadRes {
    audio_output_rate: number;
    audio_output_channels: number;
    audio_voices: string[];
@@ -355,7 +355,7 @@ index 8abb849..b16a73d 100644
  }
  
  // struct glue_msg_completion_req
-@@ -1194,6 +1205,7 @@ export interface GlueMsgSystemoneReq {
+@@ -1206,6 +1217,7 @@ export interface GlueMsgSystemoneReq {
  export interface GlueMsgSystemoneRes {
    _name: "sys1_res";
    success: boolean;
@@ -377,7 +377,7 @@ index 39cb417..02ede43 100644
  }
  
 diff --git a/src/wllama.ts b/src/wllama.ts
-index 459caa2..dffff1f 100644
+index 24e7119..c642623 100644
 --- a/src/wllama.ts
 +++ b/src/wllama.ts
 @@ -351,6 +351,8 @@ export class WllamaRealtimeSession {
@@ -486,7 +486,7 @@ index 459caa2..dffff1f 100644
  
        // load the model
        this.logger().debug('Loading model...');
-@@ -891,7 +915,7 @@ export class Wllama {
+@@ -893,7 +917,7 @@ export class Wllama {
            'load_error'
          );
        }
@@ -495,7 +495,7 @@ index 459caa2..dffff1f 100644
          ...params,
          rpc_workers: loadResult.n_rpc_workers,
        });
-@@ -1048,12 +1072,16 @@ export class Wllama {
+@@ -1050,12 +1074,16 @@ export class Wllama {
  
    /**
     * Answer typed questions about a state, using a decision model (TypeSafe-compatible System One API).
@@ -515,7 +515,7 @@ index 459caa2..dffff1f 100644
  
      const result = await this.proxy.wllamaAction<GlueMsgSystemoneRes>(
        'systemone',
-@@ -1064,15 +1092,22 @@ export class Wllama {
+@@ -1066,15 +1094,22 @@ export class Wllama {
      );
  
      if (!result.success) {
@@ -543,7 +543,7 @@ index 459caa2..dffff1f 100644
      );
    }
  
-@@ -1457,6 +1492,8 @@ export class Wllama {
+@@ -1459,6 +1494,8 @@ export class Wllama {
      const proxy = this.proxy;
      const rpcWorkers = this.rpcWorkers;
      this.proxy = null as any;
@@ -552,7 +552,7 @@ index 459caa2..dffff1f 100644
      this.rpcWorkers = [];
      await proxy?.wllamaExit();
      // rpc workers are blocked in the wasm, terminate them
-@@ -1472,7 +1509,8 @@ export class Wllama {
+@@ -1474,7 +1511,8 @@ export class Wllama {
  
    private pickRpcWorkers(
      params: LoadModelParams,
@@ -562,7 +562,7 @@ index 459caa2..dffff1f 100644
    ): number {
      if (params.rpc_workers !== undefined) {
        const n = params.rpc_workers;
-@@ -1482,7 +1520,7 @@ export class Wllama {
+@@ -1484,7 +1522,7 @@ export class Wllama {
            'load_error'
          );
        }
@@ -571,7 +571,7 @@ index 459caa2..dffff1f 100644
          throw new WllamaError(
            'rpc_workers needs multi-thread, see the Cross-Origin headers in README',
            'load_error'
-@@ -1500,7 +1538,8 @@ export class Wllama {
+@@ -1502,7 +1540,8 @@ export class Wllama {
    // undefined: no measure. It reads the metadata one more time, so small files skip it
    private autoRpcMemMax(
      files: { blob: Blob }[],
@@ -581,7 +581,7 @@ index 459caa2..dffff1f 100644
    ): number | undefined {
      const size = files.reduce((sum, f) => sum + f.blob.size, 0);
      if (size < RPC_CONFIG.autoMinSize) return undefined;
-@@ -1511,7 +1550,7 @@ export class Wllama {
+@@ -1513,7 +1552,7 @@ export class Wllama {
        return undefined;
      }
      // the main wasm does the rpc I/O in its own threads
@@ -590,7 +590,7 @@ index 459caa2..dffff1f 100644
        ? RPC_CONFIG.mainMemMax
        : RPC_CONFIG.singleThreadMemMax;
    }
-@@ -1814,18 +1853,26 @@ export class Wllama {
+@@ -1816,18 +1855,26 @@ export class Wllama {
      }
    }
  
@@ -618,7 +618,7 @@ index 459caa2..dffff1f 100644
              const jsonData = this.jsonDecode(jsonString);
              throw new WllamaError(
                jsonData.message || `Unknown ${task} error`,
-@@ -1836,10 +1883,7 @@ export class Wllama {
+@@ -1838,10 +1885,7 @@ export class Wllama {
            return this.jsonDecode(jsonString);
          }
  
@@ -631,10 +631,10 @@ index 459caa2..dffff1f 100644
  
        throw new WllamaError(`No ${task} result received`, 'inference_error');
 diff --git a/src/worker.ts b/src/worker.ts
-index 36047b9..ddac3f3 100644
+index aac839c..26d4812 100644
 --- a/src/worker.ts
 +++ b/src/worker.ts
-@@ -57,6 +57,7 @@ interface TaskParam {
+@@ -56,6 +56,7 @@ interface TaskParam {
      | 'wllama.start'
      | 'wllama.action'
      | 'wllama.exit'
@@ -642,7 +642,7 @@ index 36047b9..ddac3f3 100644
      | 'wllama.debug'
      | 'rpc.serve';
    args: any[];
-@@ -312,6 +313,27 @@ export class ProxyToWorker {
+@@ -299,6 +300,27 @@ export class ProxyToWorker {
      return parsedResult as T;
    }
  
@@ -653,7 +653,7 @@ index 36047b9..ddac3f3 100644
 +    }
 +    this.fileBlobs.clear();
 +    for (const file of files) {
-+      await this.fileAlloc(file.name, file.blob.size, false, getOPFSPath(file.blob));
++      await this.fileAdd(file.name, file.blob.size, undefined, getOPFSPath(file.blob));
 +      this.fileBlobs.set(file.name, file.blob);
 +    }
 +  }
@@ -670,7 +670,7 @@ index 36047b9..ddac3f3 100644
    async wllamaExit(): Promise<void> {
      if (this.worker) {
        // we don't actually need to send exit
-@@ -502,7 +524,7 @@ export class ProxyToWorker {
+@@ -461,7 +483,7 @@ export class ProxyToWorker {
        );
        if (signalType === 'abort') {
          newMsg = `(ABORT) ${newMsg}`;
@@ -680,7 +680,7 @@ index 36047b9..ddac3f3 100644
          stack = rawStack;
        }
 diff --git a/src/workers-code/llama-cpp.js b/src/workers-code/llama-cpp.js
-index 0e579ac..c511b15 100644
+index 2af553c..d678f40 100644
 --- a/src/workers-code/llama-cpp.js
 +++ b/src/workers-code/llama-cpp.js
 @@ -3,6 +3,7 @@ let wllamaMalloc;
@@ -706,7 +706,7 @@ index 0e579ac..c511b15 100644
  
    msg({
      verb: 'console.debug',
-@@ -585,6 +588,7 @@ onmessage = async (e) => {
+@@ -497,6 +500,7 @@ onmessage = async (e) => {
            true
          );
          wllamaExit = callWrapper('wllama_exit', 'string', []);
@@ -714,7 +714,7 @@ index 0e579ac..c511b15 100644
          wllamaDebug = callWrapper('wllama_debug', 'string', []);
          wllamaRpcServe = Module.cwrap(
            'wllama_rpc_serve',
-@@ -674,6 +678,28 @@ onmessage = async (e) => {
+@@ -556,6 +560,26 @@ onmessage = async (e) => {
      return;
    }
  
@@ -725,10 +725,8 @@ index 0e579ac..c511b15 100644
 +        if (JSON.parse(result).success) {
 +          opfsCloseAll();
 +          readAhead = null;
-+          for (const name of Object.keys(fsNameToFile)) {
-+            Module['FS'].unlink('/models/' + name);
-+            delete fsIdToFile[fsNameToFile[name].id];
-+            delete fsNameToFile[name];
++          for (const name of Object.keys(fsFiles)) {
++            delete fsFiles[name];
 +            delete opfsFiles[name];
 +          }
 +        }

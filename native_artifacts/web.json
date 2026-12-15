@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "sourceKey": "a1a731e21a8582e566a414880a0d60feaa14b33ed461a52bfb42c7eafc4a881a",
-  "release": "https://github.com/Telosnex/fllama_cpp/releases/tag/native-a1a731e21a8582e5",
+  "sourceKey": "e4e5c89d12c45d0846102a9c32ecc8273b1fcb73ee2081a17a3fe838db91ef81",
+  "release": "https://github.com/Telosnex/fllama_cpp/releases/tag/native-e4e5c89d12c45d08",
   "runner": "ubuntu-24.04, emscripten/emsdk@sha256:460fff8f8ac87e11b16447fbd66538a686eafa0e4fb977aa0989ed19fe2079f7",
   "toolchain": "Emscripten 4.0.20 (6913738ec5371a88c4af5a80db0ab42bad3de681), Node 22.16.0, Binaryen 6d5fed324a603d7f8c9f1800a03043fb62abc7d2 (compat, patched)",
-  "webVersion": "0a2a8b0f583978ff",
+  "webVersion": "d4b4bde9ef21658d",
   "files": [
     {
       "name": "fllama_web_init.js",
@@ -14,27 +14,27 @@
     },
     {
       "name": "wllama/compat/wllama.wasm",
-      "sha256": "b3b9fb1aaaccd32a3084f09e5074021b5ece0359e95fa8ea5818ace6a22684b1",
-      "bytes": 18126513,
+      "sha256": "3100d3a55c0a41ed92acb1d92978199ee2ecb9d429286475ddd3362b8edcc93e",
+      "bytes": 16278349,
       "source": "release",
-      "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/web-wllama__compat__wllama.wasm.gz",
-      "downloadSha256": "c770c77d1363a3cead64ac659486c18d5c1b4c70dafa7c28a5beca39c29e5409"
+      "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/web-wllama__compat__wllama.wasm.gz",
+      "downloadSha256": "fa06369ab931d077958ced02f905937004550618e1f57a432dbd9db31b6b9dd8"
     },
     {
       "name": "wllama/index.js",
-      "sha256": "33d2bef5e7be42fd9a1c5067bddbc1eb6edaa0d6529429b0cc70e52528833141",
-      "bytes": 201459,
+      "sha256": "a797301519ea19e42a745eb66b3ee0b6967af7a176af24674e6afddc51fc9716",
+      "bytes": 197151,
       "source": "release",
-      "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/web-wllama__index.js.gz",
-      "downloadSha256": "eda277454d4ffd1bc7ac768ea1935323168cf81cebc55f63abd9c74ac2474348"
+      "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/web-wllama__index.js.gz",
+      "downloadSha256": "77bedfc7126c73d039f921f9e45933dbd174d0ad95a5d27990296ecaf0b76360"
     },
     {
       "name": "wllama/wasm/wllama.wasm",
-      "sha256": "021dfde8154326eb1412c0e1422027051baeaa40718247c3b9903ad0f564fd23",
-      "bytes": 11111989,
+      "sha256": "733547b38260bdeb02c62bedd0d07443f074f50906c1aadecc66f4721a3b7f20",
+      "bytes": 9684172,
       "source": "release",
-      "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-a1a731e21a8582e5/web-wllama__wasm__wllama.wasm.gz",
-      "downloadSha256": "3763a78610000fd089851c78bacc2a6b8712d193b0e12324636ac7f6b6592088"
+      "url": "https://github.com/Telosnex/fllama_cpp/releases/download/native-e4e5c89d12c45d08/web-wllama__wasm__wllama.wasm.gz",
+      "downloadSha256": "af8e36d7c8a4d980c70ff3ae46b0066537c6fee26f0ab8d96ef9c8d0a18edfbe"
     }
   ]
 }

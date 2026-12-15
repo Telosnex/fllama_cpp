@@ -1,3 +1,7 @@
+## Unreleased
+
+- Web: update wllama to `2a188bc`. Model files are read from JavaScript without Emscripten's file system, and the code outside the ggml kernels is built for size, so the Wasm files are smaller. llama.cpp stays at b13035 (`8e821c7`) on native and web.
+
 ## 1.5.1
 
 - `numGpuLayers: 0` gives the model no GPU, as llama.cpp's `--device none`, also when `gpuDeviceKey` names a GPU. Before, llama.cpp still started the GPU backend for the request, and could send large batches to it (op offload). The image encoder and the draft model follow.

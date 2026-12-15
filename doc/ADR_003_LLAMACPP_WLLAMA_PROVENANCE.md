@@ -28,7 +28,7 @@ HIP: implement a dpp path for warp_prefix_inclusive_sum (#32867)
 ```
 
 with the patches in `patches/llama.cpp`. It is newer than the llama.cpp pin
-of wllama `eab61b0` (`63e22e6`), for Qwen 4 (llama.cpp PRs 33626, 33701,
+of wllama `2a188bc` (`d270642`), for Qwen 4 (llama.cpp PRs 33626, 33701,
 33702, 33778). `web_build/wllama.patch` moves wllama's llama.cpp gitlink to
 it. The web bundle names its llama.cpp build `b13035-8e821c7`.
 
@@ -39,8 +39,8 @@ it. The web bundle names its llama.cpp build `b13035-8e821c7`.
 ### 2a. wllama
 
 ```text
-ngxson/wllama eab61b0383f6d1995d4948e4f66e9059bc184af7 (2026-11-30)
-sync latest llama.cpp (#382)
+ngxson/wllama 2a188bcb40e115973c119605589a3f97c6048220 (2026-12-06)
+MoE experts on the CPU with a GPU cache (moe_cpu, moe_cache_mib) (#379)
 ```
 
 plus `web_build/wllama.patch`, the reproducible source of every fllama change
@@ -108,7 +108,9 @@ All are in `web_build/wllama.patch`. Upstream wllama has had request IDs,
 - **Load in the same worker.** `wllama_unload` (a JSPI / Asyncify export)
   frees the model and its context; with `Wllama.reuseWorker`, a second
   `loadModel()` unloads and loads in the same worker
-  (`ProxyToWorker.replaceFiles`, async file reads). It refuses, before
+  (`ProxyToWorker.replaceFiles`, async file reads). Since wllama `d3608b9`
+  (PR 384) the worker has no Emscripten file system: unload clears the file
+  table (`fsFiles`) and the OPFS handles. It refuses, before
   unloading, more threads, another build, another WebGPU setup, or a model
   that needs RPC workers. On iOS Safari 26.3 a new worker does not get the
   memory of an ended one back.
