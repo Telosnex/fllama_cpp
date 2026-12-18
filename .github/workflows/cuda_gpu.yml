@@ -59,7 +59,7 @@ jobs:
         with:
           path: example/.model_cache/gpu_packs
           key: fllama-gpu-packs-linux-x64-cuda-${{ hashFiles('native_artifacts/prebuilt.json') }}
-      - uses: Telosnex/telosnex_ci_tools/actions/setup-flutter@cc3eff6ad357ebf4e3fdb069e2d44307e2dcc28d # v0.5.29
+      - uses: Telosnex/telosnex_ci_tools/actions/setup-flutter@87aa43207563577a487948df00ac33466705476e # v0.5.30
       - run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq clang cmake ninja-build pkg-config libgtk-3-dev xvfb > /dev/null
