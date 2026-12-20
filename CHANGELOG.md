@@ -2,6 +2,7 @@
 
 - Web: update wllama to `2a188bc`. Model files are read from JavaScript without Emscripten's file system, and the code outside the ggml kernels is built for size, so the Wasm files are smaller.
 - Update llama.cpp to b13526 (`d2413ce`) on native and web. `web_build/wllama.patch` moves wllama's llama.cpp to the same commit.
+- Web: port three llama-server changes of b13526 to wllama's copy of the server: chat prompts with media use `tokenize_chat_prompt`, decision requests take their options and split sets to fit the batch, and all deferred tasks return to the queue in order.
 - Muse Glimmer 1.5 images: the vision projector `muse-glimmer-1.5` (llama.cpp PR 35153). Text and the DFlash2 drafter already worked.
 - Parallel requests that together fill the shared context no longer fail with `contextSizeExceeded`. llama.cpp now pauses one request, frees its cache, and computes it again when another request ends (llama.cpp PR 33562). A single request that does not fit still fails with `contextSizeExceeded`.
 
