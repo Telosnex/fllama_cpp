@@ -58,18 +58,27 @@ index 90ef5fc..8c6a1e2 100644
  };
  
 diff --git a/cpp/wllama-context.h b/cpp/wllama-context.h
-index d0c54be..7519fcb 100644
+index d0c54be..e53ab14 100644
 --- a/cpp/wllama-context.h
 +++ b/cpp/wllama-context.h
-@@ -593,6 +593,7 @@ struct wllama_context
+@@ -9,6 +9,7 @@
+ #include <fstream>
+ #include <unordered_map>
+ #include <algorithm>
++#include <iterator>
+ 
+ #include "llama.h"
+ #include "common.h"
+@@ -593,6 +594,8 @@ struct wllama_context
      std::vector<std::vector<float>> scores; // indexed by task index
      int32_t n_tokens = 0;
      bool is_packed = false; // one task holds the scores of several questions
 +    bool has_media = false;
++    server_decision_params params;
    };
    std::unordered_map<int, decision_request> decision_reqs; // keyed by req_id
    std::unordered_map<int, std::vector<json>> embedding_reqs; // keyed by req_id
-@@ -634,10 +635,46 @@ struct wllama_context
+@@ -634,10 +637,46 @@ struct wllama_context
      if (is_chat || is_asr)
      {
        std::vector<raw_buffer> dummy_files; // unused
@@ -117,7 +126,16 @@ index d0c54be..7519fcb 100644
            dummy_files,
            chat_session,
            /* allow_media_marker_parts */ is_asr);
-@@ -1236,6 +1273,7 @@ struct wllama_context
+@@ -661,7 +700,7 @@ struct wllama_context
+       if (is_asr)
+       {
+         // the chat session has its own media marker (not the mtmd marker), tokenize from its parts
+-        task.tokens = process_mtmd_chat_prompt(shared_mctx, chat_session, files, mtmd_helper_init_opt_default());
++        task.tokens = tokenize_chat_prompt(vocab, shared_mctx, chat_session, files, params.chat_input_special, mtmd_helper_init_opt_default());
+       }
+       else if (files.empty())
+       {
+@@ -1236,6 +1275,7 @@ struct wllama_context
      res.audio_output_rate.value = server_meta.has_cap_tts ? mtmd_gen_audio_get_info(shared_mctx).sample_rate : 0;
      res.audio_output_channels.value = server_meta.has_cap_tts ? mtmd_gen_audio_get_info(shared_mctx).n_channels : 0;
      res.audio_voices.arr = server_meta.tts_voices;
@@ -125,7 +143,7 @@ index d0c54be..7519fcb 100644
      return res;
    }
  
-@@ -1422,70 +1460,89 @@ struct wllama_context
+@@ -1422,70 +1462,102 @@ struct wllama_context
      PARSE_REQ(glue_msg_systemone_req);
      glue_msg_systemone_res res;
  
@@ -157,9 +175,9 @@ index d0c54be..7519fcb 100644
 +      decision_request dreq;
 +      dreq.questions = decision.parse_questions(body, meta->has_inp_audio);
 +      const auto &questions = dreq.questions;
-+      const size_t set_size = decision.set_size(questions);
- 
--    auto rd = std::make_unique<server_response_reader>(ctx_server.get_response_reader());
++      dreq.params = decision.parse_params(body);
++      auto set_ends = decision.split_sets(questions, dreq.params);
++
 +      std::vector<raw_buffer> files;
 +      const json state = decision.prepare_state(decision.parse_state(body, files));
 +      dreq.has_media = !files.empty();
@@ -168,6 +186,9 @@ index d0c54be..7519fcb 100644
 +        fail("This server does not support image input for decisions. For a model that supports it, start it with `--mmproj`", ERROR_TYPE_NOT_SUPPORTED);
 +        return res;
 +      }
+ 
+-    auto rd = std::make_unique<server_response_reader>(ctx_server.get_response_reader());
++      auto rd = std::make_unique<server_response_reader>(ctx_server.get_response_reader());
  
 -    // same as post_systemone of llama-server: one task per variant of each question, or one task for all the questions, or per packed set
 -    dreq.is_packed = decision.is_joint() || set_size > 0;
@@ -182,10 +203,8 @@ index d0c54be..7519fcb 100644
 -    else if (set_size > 0)
 -    {
 -      for (size_t i = 0; i < questions.size(); i += set_size)
-+      auto rd = std::make_unique<server_response_reader>(ctx_server.get_response_reader());
-+
 +      // same as post_systemone of llama-server: one task per variant of each question, or one task for all the questions, or per packed set
-+      dreq.is_packed = decision.is_joint() || set_size > 0;
++      dreq.is_packed = decision.is_joint() || !set_ends.empty();
 +      std::vector<server_task> tasks;
 +      if (decision.is_joint())
        {
@@ -200,17 +219,32 @@ index d0c54be..7519fcb 100644
 -    else
 -    {
 -      for (const auto &question : questions)
-+      else if (set_size > 0)
++      else if (!set_ends.empty())
        {
 -        for (size_t variant = 0; variant < decision.n_variants(question); variant++)
-+        for (size_t i = 0; i < questions.size(); i += set_size)
++        auto fill_sets = [&]()
          {
-+          const std::vector<server_decision_question> set(questions.begin() + i, questions.begin() + std::min(questions.size(), i + set_size));
-           server_task task = server_task(SERVER_TASK_TYPE_DECISION);
-           task.id = rd->get_new_id();
+-          server_task task = server_task(SERVER_TASK_TYPE_DECISION);
+-          task.id = rd->get_new_id();
 -          decision.fill_task(state, questions, question, variant, files, nullptr, mtmd_helper_init_opt_default(), task);
-+          decision.fill_task_set(state, set, files, shared_mctx, mtmd_helper_init_opt_default(), task);
-           tasks.push_back(std::move(task));
+-          tasks.push_back(std::move(task));
++          tasks.clear();
++          for (size_t i = 0; i < set_ends.size(); i++)
++          {
++            const std::vector<server_decision_question> set(questions.begin() + (i == 0 ? 0 : set_ends[i - 1]), questions.begin() + set_ends[i]);
++            server_task task = server_task(SERVER_TASK_TYPE_DECISION);
++            task.id = rd->get_new_id();
++            decision.fill_task_set(state, set, files, shared_mctx, mtmd_helper_init_opt_default(), task);
++            tasks.push_back(std::move(task));
++          }
++        };
++        fill_sets();
++        // the sizes are only known once tokenized, use smaller sets if one does not fit in a ubatch
++        const auto set_ends_fit = decision.split_sets(questions, dreq.params, server_decision_set_tokens(tasks), meta->n_ubatch);
++        if (set_ends_fit != set_ends)
++        {
++          set_ends = set_ends_fit;
++          fill_sets();
          }
        }
 +      else
@@ -257,15 +291,61 @@ index d0c54be..7519fcb 100644
      return res;
    }
  
-@@ -1934,7 +1991,7 @@ struct wllama_context
+@@ -1921,9 +1993,10 @@ struct wllama_context
+       {
+         // the scores of the questions of a set follow each other in its result
+         const auto &result = dreq.scores[i_result];
+-        GGML_ASSERT(i_score + question.options.size() <= result.size());
+-        scores.emplace_back(result.begin() + i_score, result.begin() + i_score + question.options.size());
+-        i_score += question.options.size();
++        const size_t n_scores = decision.n_outputs(question);
++        GGML_ASSERT(i_score + n_scores <= result.size());
++        scores.emplace_back(result.begin() + i_score, result.begin() + i_score + n_scores);
++        i_score += n_scores;
+         if (i_score == result.size())
+         {
+           i_result++;
+@@ -1934,7 +2007,7 @@ struct wllama_context
        {
          scores.push_back(dreq.scores[i_result++]);
        }
 -      answers[question.id] = decision.format_answer(question, scores);
-+      answers[question.id] = decision.format_answer(question, scores, dreq.has_media);
++      answers[question.id] = decision.format_answer(question, scores, dreq.has_media, dreq.params);
      }
      return json{
          {"model", meta->model_name},
+@@ -2195,20 +2268,20 @@ void server_queue::defer(server_task &&task)
+   queue_tasks_deferred.push_back(std::move(task));
+ }
+ 
+-void server_queue::pop_deferred_task(int id_slot)
++void server_queue::pop_deferred_tasks(int id_slot)
+ {
+-  if (queue_tasks_deferred.empty())
+-  {
+-    return;
+-  }
+-  auto it = std::find_if(queue_tasks_deferred.begin(), queue_tasks_deferred.end(), [id_slot](const server_task &task)
+-                         { return task.id_slot == id_slot; });
+-  if (it == queue_tasks_deferred.end())
++  // same as llama-server: the first task that asks for the slot goes first, the others keep their order
++  const auto it = std::find_if(queue_tasks_deferred.begin(), queue_tasks_deferred.end(), [id_slot](const server_task &task)
++                               { return task.id_slot == id_slot; });
++  if (it != queue_tasks_deferred.end())
+   {
+-    it = queue_tasks_deferred.begin();
++    std::rotate(queue_tasks_deferred.begin(), it, std::next(it));
+   }
+-  queue_tasks.emplace_front(std::move(*it));
+-  queue_tasks_deferred.erase(it);
++  queue_tasks.insert(queue_tasks.begin(),
++                     std::make_move_iterator(queue_tasks_deferred.begin()),
++                     std::make_move_iterator(queue_tasks_deferred.end()));
++  queue_tasks_deferred.clear();
++  time_last_task = ggml_time_ms();
+ }
+ 
+ void server_queue::wait_until_no_sleep()
 diff --git a/cpp/wllama.cpp b/cpp/wllama.cpp
 index 0474154..02f6657 100644
 --- a/cpp/wllama.cpp
@@ -313,12 +393,12 @@ index 0474154..02f6657 100644
  {
    try
 diff --git a/llama.cpp b/llama.cpp
-index d270642..8e821c7 160000
+index d270642..d2413ce 160000
 --- a/llama.cpp
 +++ b/llama.cpp
 @@ -1 +1 @@
 -Subproject commit d270642232e6a6c92a5d4522a163b95efd842b1a
-+Subproject commit 8e821c7292c94a291e9b8e8ae4b4bf0debcb0e5b
++Subproject commit d2413cefa0463c8ca4750225398f711067d46bd1
 diff --git a/src/glue/messages.ts b/src/glue/messages.ts
 index b3a0755..4fcee0c 100644
 --- a/src/glue/messages.ts

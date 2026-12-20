@@ -85,6 +85,7 @@ src/llama.cpp/.ecrc
 src/llama.cpp/.editorconfig
 src/llama.cpp/.flake8
 src/llama.cpp/.gemini/
+src/llama.cpp/.gitattributes
 src/llama.cpp/.github/
 src/llama.cpp/.gitignore
 src/llama.cpp/.gitmodules

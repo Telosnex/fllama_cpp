@@ -106,8 +106,10 @@ void main() {
           expect(
             gpu.deviceKey,
             matches(
-              RegExp('^${RegExp.escape('${gpu.backend}|${gpu.description}|')}'
-                  r'\d+$'),
+              RegExp(
+                '^${RegExp.escape('${gpu.backend}|${gpu.description}|')}'
+                r'\d+$',
+              ),
             ),
           );
         }
@@ -210,8 +212,11 @@ void main() {
           },
         );
         await firstToken.future.timeout(const Duration(minutes: 5));
-        expect(busyDone.isCompleted, isFalse,
-            reason: 'The first request must still run for this test.');
+        expect(
+          busyDone.isCompleted,
+          isFalse,
+          reason: 'The first request must still run for this test.',
+        );
 
         // About 2,500 tokens: more than a slot of the 2,048 context, less
         // than a slot of the 16,384 one.
@@ -260,8 +265,11 @@ void main() {
         addTearDown(() => fllama.fllamaCancelInference(requestId));
         try {
           await firstToken.future.timeout(const Duration(minutes: 5));
-          expect(done.isCompleted, isFalse,
-              reason: 'The request must still run for this test.');
+          expect(
+            done.isCompleted,
+            isFalse,
+            reason: 'The request must still run for this test.',
+          );
           expect(
             await fllama.fllamaLoadGpuPack(packFiles.first.pack, dir.path),
             contains('request is running'),
@@ -377,10 +385,7 @@ void main() {
         final run = await _runChat(
           modelPath: modelFile.absolute.path,
           messages: [
-            fllama.Message(
-              fllama.Role.user,
-              'Reply with a short greeting.',
-            ),
+            fllama.Message(fllama.Role.user, 'Reply with a short greeting.'),
           ],
           maxTokens: 24,
         );
@@ -421,9 +426,7 @@ void main() {
         );
 
         print('[fllama integration] vision output: ${run.output}');
-        print(
-          '[fllama integration] vision content: ${run.responseContent}',
-        );
+        print('[fllama integration] vision content: ${run.responseContent}');
         expect(run.events, isNotEmpty);
         expect(run.events.last.done, isTrue);
         expect(run.error, isNull);
@@ -630,19 +633,15 @@ void main() {
         skip: supportedPlatform ? null : 'Native-platform test',
       );
 
-      test(
-        'reports llama.cpp\'s reason after a tokenize call',
-        () async {
-          await fllama.fllamaTokenize(
-            fllama.FllamaTokenizeRequest(
-              input: 'Hello',
-              modelPath: modelFile.absolute.path,
-            ),
-          );
-          await expectLoadErrorWithReason();
-        },
-        skip: supportedPlatform ? null : 'Native-platform test',
-      );
+      test('reports llama.cpp\'s reason after a tokenize call', () async {
+        await fllama.fllamaTokenize(
+          fllama.FllamaTokenizeRequest(
+            input: 'Hello',
+            modelPath: modelFile.absolute.path,
+          ),
+        );
+        await expectLoadErrorWithReason();
+      }, skip: supportedPlatform ? null : 'Native-platform test');
     });
 
     test(
@@ -680,8 +679,10 @@ void main() {
         final chunksAtCancel = chunks;
         fllama.fllamaCancelInference(id);
         await done.future.timeout(const Duration(minutes: 3));
-        print('[fllama integration] chunks after cancel: '
-            '${chunks - chunksAtCancel}');
+        print(
+          '[fllama integration] chunks after cancel: '
+          '${chunks - chunksAtCancel}',
+        );
         expect(chunks - chunksAtCancel, lessThan(50));
         expect(error, isNull, reason: 'A cancel is not an error.');
       },
@@ -893,8 +894,11 @@ void main() {
         addTearDown(() => fllama.fllamaCancelInference(bId));
         // B now waits for A to finish.
         await Future<void>.delayed(const Duration(milliseconds: 500));
-        expect(aDone.isCompleted, isFalse,
-            reason: 'A must still run for this test.');
+        expect(
+          aDone.isCompleted,
+          isFalse,
+          reason: 'A must still run for this test.',
+        );
         fllama.fllamaCancelInference(bId);
         expect(await bDone.future.timeout(const Duration(minutes: 1)), isNull);
         fllama.fllamaCancelInference(aId);
@@ -907,18 +911,23 @@ void main() {
           enableThinking: false,
         );
         expect(c.error, isNull);
-        expect(c.logs.any((l) => l.contains('llama_context: n_ctx ')), isFalse,
-            reason: 'C must reuse the model that A used.');
+        expect(
+          c.logs.any((l) => l.contains('llama_context: n_ctx ')),
+          isFalse,
+          reason: 'C must reuse the model that A used.',
+        );
       },
       skip: supportedPlatform ? null : 'Native-platform test',
       timeout: const Timeout(Duration(minutes: 10)),
     );
 
-    // Audit 3, #2: requests that fill the shared context together end with
-    // "Context size has been exceeded." (type server_error). Web reported it
-    // as contextSizeExceeded; native as other.
+    // Audit 3, #2: four requests that together need more than the shared
+    // context. Since llama.cpp b13526 (PR 33562) the server pauses one request
+    // when the cache is full, frees its cache, and computes it again when
+    // another request ends. So all four finish. A single request that does
+    // not fit still fails with contextSizeExceeded (test above).
     test(
-      'requests that fill the shared context report contextSizeExceeded',
+      'requests that fill the shared context all finish',
       () async {
         Future<_ChatRun> ask() => _runChat(
               modelPath: modelFile.absolute.path,
@@ -930,11 +939,14 @@ void main() {
               grammar: 'root ::= "na "{400}',
             );
         final runs = await Future.wait([ask(), ask(), ask(), ask()]);
-        final types = runs.map((r) => r.error?.type).toList();
-        print('[fllama integration] shared context: $types '
-            '${runs.map((r) => r.error?.message).toList()}');
-        expect(types, contains(fllama.FllamaErrorType.contextSizeExceeded));
-        expect(types, isNot(contains(fllama.FllamaErrorType.other)));
+        print(
+          '[fllama integration] shared context: '
+          '${runs.map((r) => r.error?.type).toList()}',
+        );
+        for (final run in runs) {
+          expect(run.error, isNull);
+          expect(run.responseContent.trim(), ('na ' * 400).trim());
+        }
       },
       skip: supportedPlatform ? null : 'Native-platform test',
       timeout: const Timeout(Duration(minutes: 5)),
@@ -1035,9 +1047,10 @@ void main() {
       'requests from two isolates both finish',
       () async {
         final modelPath = modelFile.absolute.path;
-        final errors = await Future.wait(
-          [_chatInIsolate(modelPath), _chatInIsolate(modelPath)],
-        );
+        final errors = await Future.wait([
+          _chatInIsolate(modelPath),
+          _chatInIsolate(modelPath),
+        ]);
         expect(errors, [null, null]);
       },
       skip: supportedPlatform ? null : 'Native-platform test',
@@ -1172,8 +1185,10 @@ void main() {
         expect(first.error, isNull);
         final second = await ask('Plums. $pears\nReply with OK.');
         expect(second.error, isNull);
-        print('[fllama integration] cached prompt tokens: '
-            '${second.cachedPromptTokens}');
+        print(
+          '[fllama integration] cached prompt tokens: '
+          '${second.cachedPromptTokens}',
+        );
         // The first two messages are about 800 tokens.
         expect(second.cachedPromptTokens, greaterThan(700));
       },
@@ -1302,17 +1317,25 @@ Future<File> _copyWithTopK1(File model) async {
 
   final key = utf8.encode('general.sampling.top_k');
   final extra = BytesBuilder()
-    ..add((ByteData(8)..setUint64(0, key.length, Endian.little))
-        .buffer
-        .asUint8List())
+    ..add(
+      (ByteData(
+        8,
+      )..setUint64(0, key.length, Endian.little))
+          .buffer
+          .asUint8List(),
+    )
     ..add(key)
     ..add((ByteData(4)..setUint32(0, 5, Endian.little)).buffer.asUint8List())
     ..add((ByteData(4)..setInt32(0, 1, Endian.little)).buffer.asUint8List());
   final header = BytesBuilder()
     ..add(head.sublist(0, keyCountAt))
-    ..add((ByteData(8)..setUint64(0, keyCount + 1, Endian.little))
-        .buffer
-        .asUint8List())
+    ..add(
+      (ByteData(
+        8,
+      )..setUint64(0, keyCount + 1, Endian.little))
+          .buffer
+          .asUint8List(),
+    )
     ..add(head.sublist(keyCountAt + 8, keysEnd))
     ..add(extra.takeBytes())
     ..add(head.sublist(keysEnd, tensorInfosEnd));

@@ -2,20 +2,18 @@ This vendored llama.cpp tree is upstream llama.cpp at the commit below, copied
 with rsync (doc/ADR_003_LLAMACPP_WLLAMA_PROVENANCE.md, section 6), with the
 patches in patches/llama.cpp applied.
 
-Source commit: 8e821c7292c94a291e9b8e8ae4b4bf0debcb0e5b
-Source subject: HIP: implement a dpp path for warp_prefix_inclusive_sum (#32867)
-Source date:   2026-12-06
-Build number:  b13035 (git rev-list --count HEAD)
+Source commit: d2413cefa0463c8ca4750225398f711067d46bd1
+Source subject: CUDA: group the Q heads for the indexed bias in the mma FA kernel on Turing and newer (#33995)
+Source date:   2026-12-19
+Build number:  b13526 (git rev-list --count HEAD)
 
-Native and web use this exact upstream commit. wllama 2a188bc pins an older
-llama.cpp (d270642); web_build/wllama.patch moves its gitlink to this commit.
+Native and web use this exact upstream commit. wllama eab61b0 pins an older
+llama.cpp (63e22e6); web_build/wllama.patch moves its gitlink to this commit.
 tool/kiln/build_web.dart applies patches/llama.cpp to its clone;
 test/llama_cpp_pin_test.dart checks both.
 
-This drop adds Qwen 4 (llama.cpp PR 33626) and its MTP fixes (PRs 33702,
-33778) and named tool choice in the Qwen parser (PR 33701).
-Patch 0001 is rebased: upstream reformatted reserve_compute_meta but still
-ignores the result of ggml_backend_sched_reserve. fllama.cpp follows
-get_media_marker() returning std::string (PR 33555).
+This drop adds the Muse Glimmer 1.5 vision projector, muse-glimmer-1.5
+(llama.cpp PR 35153), its BF16 accumulation (PR 35195), and the video
+frame sampling fix (PR 35170). All four patches apply without changes.
 
-Previous drop: 63e22e63b (b12846), wllama eab61b0 with fllama patches.
+Previous drop: 8e821c7 (b13035).
