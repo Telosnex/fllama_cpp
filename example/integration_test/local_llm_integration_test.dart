@@ -943,9 +943,15 @@ void main() {
           '[fllama integration] shared context: '
           '${runs.map((r) => r.error?.type).toList()}',
         );
+        // A paused request must lose or repeat no token: each answer is a
+        // prefix of the grammar, and it used all 400 tokens. The number of
+        // "na" is not fixed: the model sometimes starts with "n", "a" in
+        // place of "na", and then 400 tokens give 399.
+        final grammarPrefix = RegExp(r'^(na )*(na?)?$');
         for (final run in runs) {
           expect(run.error, isNull);
-          expect(run.responseContent.trim(), ('na ' * 400).trim());
+          expect(run.predictedTokens, 400);
+          expect(run.responseContent, matches(grammarPrefix));
         }
       },
       skip: supportedPlatform ? null : 'Native-platform test',
@@ -1479,6 +1485,17 @@ class _ChatRun {
   final List<String> logs;
 
   const _ChatRun(this.events, [this.logs = const []]);
+
+  /// timings.predicted_n of the last chunk: tokens that the model generated.
+  int? get predictedTokens {
+    for (final chunk in decodedJsonChunks.reversed) {
+      final timings = chunk['timings'];
+      if (timings is Map && timings['predicted_n'] is int) {
+        return timings['predicted_n'] as int;
+      }
+    }
+    return null;
+  }
 
   /// timings.cache_n of the last chunk: prompt tokens reused from the cache.
   int? get cachedPromptTokens {
