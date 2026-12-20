@@ -4,8 +4,8 @@
   "patch": "web_build/wllama.patch",
   "llamaCpp": {
     "repository": "https://github.com/ggml-org/llama.cpp.git",
-    "commit": "8e821c7292c94a291e9b8e8ae4b4bf0debcb0e5b",
-    "version": "b13035-8e821c7"
+    "commit": "d2413cefa0463c8ca4750225398f711067d46bd1",
+    "version": "b13526-d2413ce"
   },
   "dawn": {
     "url": "https://github.com/google/dawn/releases/download/v20260317.182325/emdawnwebgpu_pkg-v20260317.182325.zip",

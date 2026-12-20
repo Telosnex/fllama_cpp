@@ -23,14 +23,15 @@ fllama runs the same llama.cpp source two ways:
 Both use upstream llama.cpp
 
 ```text
-8e821c7292c94a291e9b8e8ae4b4bf0debcb0e5b  (2026-12-06, b13035)
-HIP: implement a dpp path for warp_prefix_inclusive_sum (#32867)
+d2413cefa0463c8ca4750225398f711067d46bd1  (2026-12-19, b13526)
+CUDA: group the Q heads for the indexed bias in the mma FA kernel on Turing and newer (#33995)
 ```
 
 with the patches in `patches/llama.cpp`. It is newer than the llama.cpp pin
 of wllama `2a188bc` (`d270642`), for Qwen 4 (llama.cpp PRs 33626, 33701,
-33702, 33778). `web_build/wllama.patch` moves wllama's llama.cpp gitlink to
-it. The web bundle names its llama.cpp build `b13035-8e821c7`.
+33702, 33778) and the Muse Glimmer 1.5 vision projector (PRs 35153, 35195).
+`web_build/wllama.patch` moves wllama's llama.cpp gitlink to it. The web
+bundle names its llama.cpp build `b13526-d2413ce`.
 
 ---
 
@@ -52,8 +53,8 @@ when that commit is not wllama's pin. `build_web.dart` applies it with
 
 ```text
 upstream: https://github.com/ggml-org/llama.cpp
-commit:   8e821c7292c94a291e9b8e8ae4b4bf0debcb0e5b
-build:    b13035 (git rev-list --count)
+commit:   d2413cefa0463c8ca4750225398f711067d46bd1
+build:    b13526 (git rev-list --count)
 ```
 
 `src/llama.cpp` is an exact copy of that commit, with the patches in
@@ -62,7 +63,7 @@ build:    b13035 (git rev-list --count)
 patch files to its llama.cpp clone. `test/llama_cpp_pin_test.dart` checks
 that native and web pin one commit and that every patch is applied.
 
-Patches (2026-12-07):
+Patches (2026-12-19; all four apply to b13526 without changes):
 
 - `0001-mtmd-check-sched-reserve.patch`: llama.cpp PR 29150 (open). The patch
   now uses the scheduler shared by mtmd subcontexts. Without the check, an
