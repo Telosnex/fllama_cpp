@@ -1,4 +1,4 @@
-## Unreleased
+## 1.5.2
 
 - Web: update wllama to `2a188bc`. Model files are read from JavaScript without Emscripten's file system, and the code outside the ggml kernels is built for size, so the Wasm files are smaller.
 - Update llama.cpp to b13526 (`d2413ce`) on native and web. `web_build/wllama.patch` moves wllama's llama.cpp to the same commit.
