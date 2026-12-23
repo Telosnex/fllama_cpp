@@ -37,10 +37,10 @@ index a301802..dae25ee 100644
  endif()
  
 diff --git a/cpp/glue.hpp b/cpp/glue.hpp
-index 90ef5fc..8c6a1e2 100644
+index 6b0c5b7..1bf05a6 100644
 --- a/cpp/glue.hpp
 +++ b/cpp/glue.hpp
-@@ -608,6 +608,8 @@ struct glue_msg_load_res
+@@ -609,6 +609,8 @@ struct glue_msg_load_res
    GLUE_FIELD(int, audio_output_rate)
    GLUE_FIELD(int, audio_output_channels)
    GLUE_FIELD(arr_str, audio_voices)
@@ -49,7 +49,7 @@ index 90ef5fc..8c6a1e2 100644
  };
  
  /////////
-@@ -672,6 +674,7 @@ struct glue_msg_systemone_res
+@@ -673,6 +675,7 @@ struct glue_msg_systemone_res
  {
    GLUE_HANDLER("sys1_res")
    GLUE_FIELD(bool, success)
@@ -58,7 +58,7 @@ index 90ef5fc..8c6a1e2 100644
  };
  
 diff --git a/cpp/wllama-context.h b/cpp/wllama-context.h
-index d0c54be..e53ab14 100644
+index 11f336b..8500455 100644
 --- a/cpp/wllama-context.h
 +++ b/cpp/wllama-context.h
 @@ -9,6 +9,7 @@
@@ -126,16 +126,7 @@ index d0c54be..e53ab14 100644
            dummy_files,
            chat_session,
            /* allow_media_marker_parts */ is_asr);
-@@ -661,7 +700,7 @@ struct wllama_context
-       if (is_asr)
-       {
-         // the chat session has its own media marker (not the mtmd marker), tokenize from its parts
--        task.tokens = process_mtmd_chat_prompt(shared_mctx, chat_session, files, mtmd_helper_init_opt_default());
-+        task.tokens = tokenize_chat_prompt(vocab, shared_mctx, chat_session, files, params.chat_input_special, mtmd_helper_init_opt_default());
-       }
-       else if (files.empty())
-       {
-@@ -1236,6 +1275,7 @@ struct wllama_context
+@@ -1252,6 +1291,7 @@ struct wllama_context
      res.audio_output_rate.value = server_meta.has_cap_tts ? mtmd_gen_audio_get_info(shared_mctx).sample_rate : 0;
      res.audio_output_channels.value = server_meta.has_cap_tts ? mtmd_gen_audio_get_info(shared_mctx).n_channels : 0;
      res.audio_voices.arr = server_meta.tts_voices;
@@ -143,7 +134,7 @@ index d0c54be..e53ab14 100644
      return res;
    }
  
-@@ -1422,70 +1462,102 @@ struct wllama_context
+@@ -1438,70 +1478,102 @@ struct wllama_context
      PARSE_REQ(glue_msg_systemone_req);
      glue_msg_systemone_res res;
  
@@ -291,7 +282,7 @@ index d0c54be..e53ab14 100644
      return res;
    }
  
-@@ -1921,9 +1993,10 @@ struct wllama_context
+@@ -1937,9 +2009,10 @@ struct wllama_context
        {
          // the scores of the questions of a set follow each other in its result
          const auto &result = dreq.scores[i_result];
@@ -305,7 +296,7 @@ index d0c54be..e53ab14 100644
          if (i_score == result.size())
          {
            i_result++;
-@@ -1934,7 +2007,7 @@ struct wllama_context
+@@ -1950,7 +2023,7 @@ struct wllama_context
        {
          scores.push_back(dreq.scores[i_result++]);
        }
@@ -314,7 +305,7 @@ index d0c54be..e53ab14 100644
      }
      return json{
          {"model", meta->model_name},
-@@ -2195,20 +2268,20 @@ void server_queue::defer(server_task &&task)
+@@ -2211,20 +2284,20 @@ void server_queue::defer(server_task &&task)
    queue_tasks_deferred.push_back(std::move(task));
  }
  
@@ -393,17 +384,17 @@ index 0474154..02f6657 100644
  {
    try
 diff --git a/llama.cpp b/llama.cpp
-index d270642..d2413ce 160000
+index 08c00f2..d2413ce 160000
 --- a/llama.cpp
 +++ b/llama.cpp
 @@ -1 +1 @@
--Subproject commit d270642232e6a6c92a5d4522a163b95efd842b1a
+-Subproject commit 08c00f2becc85024ef5cb4d705e402bf9a65b0a0
 +Subproject commit d2413cefa0463c8ca4750225398f711067d46bd1
 diff --git a/src/glue/messages.ts b/src/glue/messages.ts
-index b3a0755..4fcee0c 100644
+index 48443af..1d00436 100644
 --- a/src/glue/messages.ts
 +++ b/src/glue/messages.ts
-@@ -559,6 +559,11 @@ export const GLUE_MESSAGE_PROTOTYPES: { [name: string]: GlueMessageProto } = {
+@@ -564,6 +564,11 @@ export const GLUE_MESSAGE_PROTOTYPES: { [name: string]: GlueMessageProto } = {
          "type": "arr_str",
          "name": "audio_voices",
          "isNullable": false
@@ -415,7 +406,7 @@ index b3a0755..4fcee0c 100644
        }
      ]
    },
-@@ -696,6 +701,11 @@ export const GLUE_MESSAGE_PROTOTYPES: { [name: string]: GlueMessageProto } = {
+@@ -701,6 +706,11 @@ export const GLUE_MESSAGE_PROTOTYPES: { [name: string]: GlueMessageProto } = {
          "name": "success",
          "isNullable": false
        },
@@ -427,7 +418,7 @@ index b3a0755..4fcee0c 100644
        {
          "type": "int",
          "name": "req_id",
-@@ -1150,6 +1160,7 @@ export interface GlueMsgLoadRes {
+@@ -1156,6 +1166,7 @@ export interface GlueMsgLoadRes {
    audio_output_rate: number;
    audio_output_channels: number;
    audio_voices: string[];
@@ -435,7 +426,7 @@ index b3a0755..4fcee0c 100644
  }
  
  // struct glue_msg_completion_req
-@@ -1206,6 +1217,7 @@ export interface GlueMsgSystemoneReq {
+@@ -1212,6 +1223,7 @@ export interface GlueMsgSystemoneReq {
  export interface GlueMsgSystemoneRes {
    _name: "sys1_res";
    success: boolean;
@@ -457,7 +448,7 @@ index 39cb417..02ede43 100644
  }
  
 diff --git a/src/wllama.ts b/src/wllama.ts
-index 24e7119..c642623 100644
+index 384c8e4..494188a 100644
 --- a/src/wllama.ts
 +++ b/src/wllama.ts
 @@ -351,6 +351,8 @@ export class WllamaRealtimeSession {
@@ -566,7 +557,7 @@ index 24e7119..c642623 100644
  
        // load the model
        this.logger().debug('Loading model...');
-@@ -893,7 +917,7 @@ export class Wllama {
+@@ -896,7 +920,7 @@ export class Wllama {
            'load_error'
          );
        }
@@ -575,7 +566,7 @@ index 24e7119..c642623 100644
          ...params,
          rpc_workers: loadResult.n_rpc_workers,
        });
-@@ -1050,12 +1074,16 @@ export class Wllama {
+@@ -1053,12 +1077,16 @@ export class Wllama {
  
    /**
     * Answer typed questions about a state, using a decision model (TypeSafe-compatible System One API).
@@ -595,7 +586,7 @@ index 24e7119..c642623 100644
  
      const result = await this.proxy.wllamaAction<GlueMsgSystemoneRes>(
        'systemone',
-@@ -1066,15 +1094,22 @@ export class Wllama {
+@@ -1069,15 +1097,22 @@ export class Wllama {
      );
  
      if (!result.success) {
@@ -623,7 +614,7 @@ index 24e7119..c642623 100644
      );
    }
  
-@@ -1459,6 +1494,8 @@ export class Wllama {
+@@ -1462,6 +1497,8 @@ export class Wllama {
      const proxy = this.proxy;
      const rpcWorkers = this.rpcWorkers;
      this.proxy = null as any;
@@ -632,7 +623,7 @@ index 24e7119..c642623 100644
      this.rpcWorkers = [];
      await proxy?.wllamaExit();
      // rpc workers are blocked in the wasm, terminate them
-@@ -1474,7 +1511,8 @@ export class Wllama {
+@@ -1477,7 +1514,8 @@ export class Wllama {
  
    private pickRpcWorkers(
      params: LoadModelParams,
@@ -642,7 +633,7 @@ index 24e7119..c642623 100644
    ): number {
      if (params.rpc_workers !== undefined) {
        const n = params.rpc_workers;
-@@ -1484,7 +1522,7 @@ export class Wllama {
+@@ -1487,7 +1525,7 @@ export class Wllama {
            'load_error'
          );
        }
@@ -651,7 +642,7 @@ index 24e7119..c642623 100644
          throw new WllamaError(
            'rpc_workers needs multi-thread, see the Cross-Origin headers in README',
            'load_error'
-@@ -1502,7 +1540,8 @@ export class Wllama {
+@@ -1505,7 +1543,8 @@ export class Wllama {
    // undefined: no measure. It reads the metadata one more time, so small files skip it
    private autoRpcMemMax(
      files: { blob: Blob }[],
@@ -661,7 +652,7 @@ index 24e7119..c642623 100644
    ): number | undefined {
      const size = files.reduce((sum, f) => sum + f.blob.size, 0);
      if (size < RPC_CONFIG.autoMinSize) return undefined;
-@@ -1513,7 +1552,7 @@ export class Wllama {
+@@ -1516,7 +1555,7 @@ export class Wllama {
        return undefined;
      }
      // the main wasm does the rpc I/O in its own threads
@@ -670,7 +661,7 @@ index 24e7119..c642623 100644
        ? RPC_CONFIG.mainMemMax
        : RPC_CONFIG.singleThreadMemMax;
    }
-@@ -1816,18 +1855,26 @@ export class Wllama {
+@@ -1819,18 +1858,26 @@ export class Wllama {
      }
    }
  
@@ -698,7 +689,7 @@ index 24e7119..c642623 100644
              const jsonData = this.jsonDecode(jsonString);
              throw new WllamaError(
                jsonData.message || `Unknown ${task} error`,
-@@ -1838,10 +1885,7 @@ export class Wllama {
+@@ -1841,10 +1888,7 @@ export class Wllama {
            return this.jsonDecode(jsonString);
          }
  
@@ -711,7 +702,7 @@ index 24e7119..c642623 100644
  
        throw new WllamaError(`No ${task} result received`, 'inference_error');
 diff --git a/src/worker.ts b/src/worker.ts
-index aac839c..26d4812 100644
+index f445ced..3f64d97 100644
 --- a/src/worker.ts
 +++ b/src/worker.ts
 @@ -56,6 +56,7 @@ interface TaskParam {
@@ -722,7 +713,7 @@ index aac839c..26d4812 100644
      | 'wllama.debug'
      | 'rpc.serve';
    args: any[];
-@@ -299,6 +300,27 @@ export class ProxyToWorker {
+@@ -307,6 +308,27 @@ export class ProxyToWorker {
      return parsedResult as T;
    }
  
@@ -750,15 +741,6 @@ index aac839c..26d4812 100644
    async wllamaExit(): Promise<void> {
      if (this.worker) {
        // we don't actually need to send exit
-@@ -461,7 +483,7 @@ export class ProxyToWorker {
-       );
-       if (signalType === 'abort') {
-         newMsg = `(ABORT) ${newMsg}`;
--        stack = rawStack.replace(/\|/g, '\n');
-+        stack = String(rawStack ?? '').replace(/\|/g, '\n');
-       } else if (signalType === 'exception') {
-         stack = rawStack;
-       }
 diff --git a/src/workers-code/llama-cpp.js b/src/workers-code/llama-cpp.js
 index 2af553c..d678f40 100644
 --- a/src/workers-code/llama-cpp.js

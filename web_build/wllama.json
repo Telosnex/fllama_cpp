@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/ngxson/wllama.git",
-  "commit": "2a188bcb40e115973c119605589a3f97c6048220",
+  "commit": "334dd6b449006215d73f6597d35143a486aac088",
   "patch": "web_build/wllama.patch",
   "llamaCpp": {
     "repository": "https://github.com/ggml-org/llama.cpp.git",

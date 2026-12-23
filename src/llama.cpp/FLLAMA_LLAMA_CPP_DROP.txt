@@ -7,8 +7,8 @@ Source subject: CUDA: group the Q heads for the indexed bias in the mma FA kerne
 Source date:   2026-12-19
 Build number:  b13526 (git rev-list --count HEAD)
 
-Native and web use this exact upstream commit. wllama eab61b0 pins an older
-llama.cpp (63e22e6); web_build/wllama.patch moves its gitlink to this commit.
+Native and web use this exact upstream commit. wllama 4.1.0 pins an older
+llama.cpp (08c00f2); web_build/wllama.patch moves its gitlink to this commit.
 tool/kiln/build_web.dart applies patches/llama.cpp to its clone;
 test/llama_cpp_pin_test.dart checks both.
 
