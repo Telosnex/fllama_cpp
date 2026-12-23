@@ -1,3 +1,7 @@
+## 1.5.3
+
+- Web: update wllama to 4.1.0. Pending requests now fail instead of hanging when the worker fails. The llama.cpp version is unchanged.
+
 ## 1.5.2
 
 - Web: update wllama to `2a188bc`. Model files are read from JavaScript without Emscripten's file system, and the code outside the ggml kernels is built for size, so the Wasm files are smaller.
