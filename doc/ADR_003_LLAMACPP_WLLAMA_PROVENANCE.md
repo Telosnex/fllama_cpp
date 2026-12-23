@@ -1,6 +1,6 @@
 # ADR 003 — llama.cpp / wllama provenance
 
-Status: accepted (updated 2026-12-07)
+Status: accepted (updated 2026-12-23)
 
 This documents what fllama's native and web llama.cpp runtimes are made of and
 how to reproduce them. Keep it current whenever either runtime is refreshed.
@@ -28,7 +28,7 @@ CUDA: group the Q heads for the indexed bias in the mma FA kernel on Turing and 
 ```
 
 with the patches in `patches/llama.cpp`. It is newer than the llama.cpp pin
-of wllama `2a188bc` (`d270642`), for Qwen 4 (llama.cpp PRs 33626, 33701,
+of wllama 4.1.0 (`08c00f2`), for Qwen 4 (llama.cpp PRs 33626, 33701,
 33702, 33778) and the Muse Glimmer 1.5 vision projector (PRs 35153, 35195).
 `web_build/wllama.patch` moves wllama's llama.cpp gitlink to it. The web
 bundle names its llama.cpp build `b13526-d2413ce`.
@@ -40,8 +40,8 @@ bundle names its llama.cpp build `b13526-d2413ce`.
 ### 2a. wllama
 
 ```text
-ngxson/wllama 2a188bcb40e115973c119605589a3f97c6048220 (2026-12-06)
-MoE experts on the CPU with a GPU cache (moe_cpu, moe_cache_mib) (#379)
+ngxson/wllama 334dd6b449006215d73f6597d35143a486aac088 (2026-12-16)
+v4.1.0, sync llama.cpp 08c00f2 (#392)
 ```
 
 plus `web_build/wllama.patch`, the reproducible source of every fllama change
@@ -123,8 +123,8 @@ All are in `web_build/wllama.patch`. Upstream wllama has had request IDs,
   (`std::localtime` / `strftime`).
 
 wllama v4 uses 32-bit Wasm for both builds, so it does not need the Memory64
-check. It converts the worker abort message to a string upstream; fllama still
-handles a missing or non-string stack. Large models can split their
+check. Upstream settles pending tasks on worker errors and handles a missing or
+non-string abort stack. Large models can split their
 CPU-resident weights across RPC workers. This needs cross-origin isolation
 and more than one inference thread.
 
