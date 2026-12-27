@@ -412,6 +412,132 @@ void main() {
     );
 
     test(
+      'reports the model load once, before the prompt',
+      () async {
+        // A context size that no other test uses, so the model must load.
+        Future<_ChatRun> ask() => _runChat(
+              modelPath: modelFile.absolute.path,
+              messages: [fllama.Message(fllama.Role.user, 'Reply with OK.')],
+              maxTokens: 2,
+              contextSize: 2816,
+              enableThinking: false,
+            );
+        final run = await ask();
+        expect(run.error, isNull);
+        final values = [
+          for (final status in run.statuses)
+            if (status['phase'] == 'loading') status['value'] as num,
+        ];
+        print('[fllama integration] load: $values');
+        expect(values.first, 0);
+        expect(values.last, 1);
+        expect(values, [...values]..sort());
+        final chunks = run.decodedJsonChunks;
+        expect(
+          chunks.lastIndexWhere((c) => c.containsKey('fllama_status')),
+          lessThan(chunks.indexWhere((c) => c.containsKey('prompt_progress'))),
+        );
+
+        expect((await ask()).statuses, isEmpty, reason: 'Already loaded.');
+      },
+      skip: supportedPlatform ? null : 'Native-platform test',
+      timeout: const Timeout(Duration(minutes: 5)),
+    );
+
+    for (final phase in ['loading', 'waiting']) {
+      test(
+        'a cancel while $phase ends the request without the model',
+        () async {
+          // Starts a request, and calls [onStatus] with each phase before
+          // its model is ready.
+          final logs = <String>[];
+          Future<int> start(
+            int contextSize,
+            Completer<fllama.FllamaError?> done,
+            void Function(String phase) onStatus,
+          ) =>
+              fllama.fllamaChat(
+                fllama.OpenAiRequest(
+                  modelPath: modelFile.absolute.path,
+                  messages: [fllama.Message(fllama.Role.user, 'Hello.')],
+                  contextSize: contextSize,
+                  maxTokens: 4,
+                  numGpuLayers: _testGpuLayers,
+                  enableThinking: false,
+                  logger: logs.add,
+                ),
+                (result, json, isDone, error) {
+                  if (json.isNotEmpty) {
+                    final chunk = jsonDecode(json);
+                    if (chunk is Map && chunk['fllama_status'] is Map) {
+                      onStatus(chunk['fllama_status']['phase'] as String);
+                    }
+                  }
+                  if (isDone && !done.isCompleted) done.complete(error);
+                },
+              );
+
+          // Context sizes that no other test uses, so each model must load.
+          final otherDone = Completer<fllama.FllamaError?>();
+          if (phase == 'waiting') {
+            final otherLoads = Completer<void>();
+            await start(3584, otherDone, (status) {
+              if (status == 'loading' && !otherLoads.isCompleted) {
+                otherLoads.complete();
+              }
+            });
+            await otherLoads.future.timeout(const Duration(minutes: 1));
+          } else {
+            otherDone.complete(null);
+          }
+
+          final contextSize = phase == 'loading' ? 3072 : 3328;
+          final done = Completer<fllama.FllamaError?>();
+          final reached = Completer<void>();
+          final phases = <String>{};
+          final id = await start(contextSize, done, (status) {
+            phases.add(status);
+            if (status == phase && !reached.isCompleted) reached.complete();
+          });
+          addTearDown(() => fllama.fllamaCancelInference(id));
+          await reached.future.timeout(const Duration(minutes: 1));
+          final stopwatch = Stopwatch()..start();
+          fllama.fllamaCancelInference(id);
+          final error = await done.future.timeout(const Duration(minutes: 1));
+          print(
+            '[fllama integration] cancelled while $phase: '
+            '${stopwatch.elapsedMilliseconds} ms, $phases',
+          );
+          expect(error, isNull, reason: 'A cancel is not an error.');
+          expect(phases, {phase});
+          expect(
+            await otherDone.future.timeout(const Duration(minutes: 1)),
+            isNull,
+          );
+          if (phase == 'loading') {
+            expect(logs, contains(contains('cancelled model load')));
+          }
+
+          final next = await _runChat(
+            modelPath: modelFile.absolute.path,
+            messages: [fllama.Message(fllama.Role.user, 'Reply with OK.')],
+            maxTokens: 2,
+            contextSize: contextSize,
+            enableThinking: false,
+          );
+          expect(next.error, isNull);
+          expect(
+            next.statuses.any((s) => s['phase'] == 'loading'),
+            isTrue,
+            reason: 'The cancelled request must not leave a loaded model.',
+          );
+        },
+        skip: supportedPlatform ? null : 'Native-platform test',
+        timeout: const Timeout(Duration(minutes: 5)),
+      );
+    }
+
+    test(
       'reports prompt progress before the first token',
       () async {
         // More than two batches (n_batch is 2048).
@@ -786,6 +912,34 @@ void main() {
       timeout: const Timeout(Duration(minutes: 10)),
     );
 
+    test(
+      'requests that share a model all report its load',
+      () async {
+        // A context size that no other test uses, so the model must load.
+        Future<_ChatRun> ask() => _runChat(
+              modelPath: modelFile.absolute.path,
+              messages: [fllama.Message(fllama.Role.user, 'Reply with OK.')],
+              maxTokens: 2,
+              enableThinking: false,
+              contextSize: 3840,
+            );
+        final runs = await Future.wait([ask(), ask(), ask()]);
+        print('[fllama integration] shared: '
+            '${runs.map((r) => r.statuses).toList()}');
+        for (final run in runs) {
+          expect(run.error, isNull);
+          expect({for (final s in run.statuses) s['phase']}, {'loading'});
+        }
+        expect(
+          runs.where((r) => r.logs.any((l) => l.contains('loaded meta data'))),
+          hasLength(1),
+          reason: 'One load for all.',
+        );
+      },
+      skip: supportedPlatform ? null : 'Native-platform test',
+      timeout: const Timeout(Duration(minutes: 3)),
+    );
+
     // Audit item 6.
     test(
       'loads a model once for each context size when requests race',
@@ -806,6 +960,11 @@ void main() {
             run.logs.where((l) => l.contains('loaded meta data')).length;
         print('[fllama integration] loads: ${runs.map(loads).toList()}');
         expect(runs.map(loads).toList(), [1, 1]);
+        expect(
+          runs.where((r) => r.statuses.any((s) => s['phase'] == 'waiting')),
+          hasLength(1),
+          reason: 'One request loads first, and the other waits.',
+        );
       },
       skip: supportedPlatform ? null : 'Native-platform test',
       // Before the fix, the second request deadlocked on the load mutex.
@@ -1553,6 +1712,11 @@ class _ChatRun {
     }
     return null;
   }
+
+  List<Map<String, dynamic>> get statuses => [
+        for (final chunk in decodedJsonChunks)
+          if (chunk['fllama_status'] case final Map<String, dynamic> s) s,
+      ];
 
   String get output => events.last.result;
 

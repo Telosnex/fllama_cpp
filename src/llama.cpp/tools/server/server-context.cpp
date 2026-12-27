@@ -1143,6 +1143,8 @@ public:
 
     server_state_callback_t callback_state = [](server_state, json) -> void {};
 
+    std::function<bool()> callback_load_cancel;
+
     server_context_impl() {
         mtmd_helper_log_set(common_log_default_callback, nullptr);
     }
@@ -1299,6 +1301,9 @@ private:
     static bool load_progress_callback(float progress, void * user_data) {
         auto * d = static_cast<load_progress_data *>(user_data);
         GGML_ASSERT(d);
+        if (d->ctx->callback_load_cancel && d->ctx->callback_load_cancel()) {
+            return false;
+        }
         // always emit the first and final sample; throttle the rest to one per 200ms
         {
             auto & t_last = d->t_last_load_progress_ms;
@@ -5727,6 +5732,10 @@ struct server_res_generator : server_res_spipe {
 
 void server_context::set_state_callback(server_state_callback_t callback) {
     impl->callback_state = std::move(callback);
+}
+
+void server_context::set_load_cancel_callback(std::function<bool()> callback) {
+    impl->callback_load_cancel = std::move(callback);
 }
 
 void server_context::set_video_decoder(const mtmd_helper_video_decoder * decoder) {

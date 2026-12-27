@@ -63,7 +63,7 @@ build:    b13526 (git rev-list --count)
 patch files to its llama.cpp clone. `test/llama_cpp_pin_test.dart` checks
 that native and web pin one commit and that every patch is applied.
 
-Patches (2026-12-19; all four apply to b13526 without changes):
+Patches (2026-12-28; all five apply to b13526 without changes):
 
 - `0001-mtmd-check-sched-reserve.patch`: llama.cpp PR 29150 (open). The patch
   now uses the scheduler shared by mtmd subcontexts. Without the check, an
@@ -83,6 +83,10 @@ Patches (2026-12-19; all four apply to b13526 without changes):
   different prompt than true. llama.cpp's own check is true for any
   template with a reasoning section, including GPT-OSS and Inkling 2, which
   ignore `enable_thinking`. Drop it if llama.cpp adds an equivalent.
+- `0005-server-cancel-model-load.patch`: `server_context` asks its caller
+  between tensors whether to cancel the load. The loaders can stop, but
+  llama-server's progress callback always continues. Drop it if llama.cpp
+  adds an equivalent.
 
 ### 2c. Artifact fingerprints
 

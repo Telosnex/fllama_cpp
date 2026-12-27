@@ -1,0 +1,58 @@
+From: fllama (not yet upstream)
+Subject: server : let the caller cancel a model load
+
+llama.cpp, common and mtmd stop a load when the progress callback returns
+false, but server_context's callback always returns true. So a user who
+stops a request waits for the whole load, and so does the next model.
+set_load_cancel_callback asks the caller before each tensor. Drop this
+patch if llama.cpp adds an equivalent.
+---
+diff --git a/tools/server/server-context.cpp b/tools/server/server-context.cpp
+index f759e574..5024e509 100644
+--- a/tools/server/server-context.cpp
++++ b/tools/server/server-context.cpp
+@@ -1143,6 +1143,8 @@ public:
+ 
+     server_state_callback_t callback_state = [](server_state, json) -> void {};
+ 
++    std::function<bool()> callback_load_cancel;
++
+     server_context_impl() {
+         mtmd_helper_log_set(common_log_default_callback, nullptr);
+     }
+@@ -1299,6 +1301,9 @@ private:
+     static bool load_progress_callback(float progress, void * user_data) {
+         auto * d = static_cast<load_progress_data *>(user_data);
+         GGML_ASSERT(d);
++        if (d->ctx->callback_load_cancel && d->ctx->callback_load_cancel()) {
++            return false;
++        }
+         // always emit the first and final sample; throttle the rest to one per 200ms
+         {
+             auto & t_last = d->t_last_load_progress_ms;
+@@ -5729,6 +5734,10 @@ void server_context::set_state_callback(server_state_callback_t callback) {
+     impl->callback_state = std::move(callback);
+ }
+ 
++void server_context::set_load_cancel_callback(std::function<bool()> callback) {
++    impl->callback_load_cancel = std::move(callback);
++}
++
+ void server_context::set_video_decoder(const mtmd_helper_video_decoder * decoder) {
+     impl->init_opt.video_params.decoder = decoder;
+ }
+diff --git a/tools/server/server-context.h b/tools/server/server-context.h
+index 4bd8cf30..6a1b4841 100644
+--- a/tools/server/server-context.h
++++ b/tools/server/server-context.h
+@@ -93,6 +93,10 @@ struct server_context {
+     // note: must be set before load_model() is called
+     void set_state_callback(server_state_callback_t callback);
+ 
++    // return true to cancel load_model(), which then returns false; called between tensors
++    // note: must be set before load_model() is called
++    void set_load_cancel_callback(std::function<bool()> callback);
++
+     // decode video with a custom decoder instead of ffmpeg, the decoder must outlive the server
+     // note: must be set before load_model() is called
+     void set_video_decoder(const mtmd_helper_video_decoder * decoder);

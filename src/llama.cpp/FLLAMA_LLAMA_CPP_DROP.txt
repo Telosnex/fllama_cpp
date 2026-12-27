@@ -14,6 +14,6 @@ test/llama_cpp_pin_test.dart checks both.
 
 This drop adds the Muse Glimmer 1.5 vision projector, muse-glimmer-1.5
 (llama.cpp PR 35153), its BF16 accumulation (PR 35195), and the video
-frame sampling fix (PR 35170). All four patches apply without changes.
+frame sampling fix (PR 35170). All five patches apply without changes.
 
 Previous drop: 8e821c7 (b13035).

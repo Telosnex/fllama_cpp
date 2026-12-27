@@ -112,6 +112,14 @@ struct ServerResources {
 // ---------------------------------------------------------------------------
 class ServerManager {
 public:
+  // Tells a request why it has no model yet. [phase] is "loading" (its model
+  // loads, also if another request started that load) or "waiting" (requests
+  // with other load-time params must finish, or another model loads first).
+  // [value] is 0 to 1, or negative if not known. Called on the request's
+  // thread, and only during get_or_create().
+  using status_callback =
+      std::function<void(const char *phase, float value)>;
+
   static constexpr int DEFAULT_N_PARALLEL = 4;
   static int MODEL_INACTIVITY_TIMEOUT_SEC;
   static int CLEANUP_INTERVAL_SEC;
@@ -128,7 +136,8 @@ public:
   ServerResources *get_or_create(const std::string &model_path,
                                  const common_params &params,
                                  fllama_log_callback logger,
-                                 const std::function<bool()> &should_stop = {});
+                                 const std::function<bool()> &should_stop = {},
+                                 const status_callback &on_status = {});
 
   // Decrement active_users (call when your request finishes).
   void release(const std::string &model_path);
@@ -167,7 +176,14 @@ private:
 
   // Serialises all load_model() calls — ggml Metal init has global state
   // that is not safe for concurrent model loads.
-  std::mutex model_load_mutex;
+  // Timed, so a cancelled request can stop waiting for it.
+  std::timed_mutex model_load_mutex;
+
+  // The load that runs now, for the requests that will share its context.
+  // Not held during a status callback.
+  std::mutex loading_lock;
+  const ServerResources *loading = nullptr;
+  float loading_value = -1.0f; // As status_callback's value.
 
   std::mutex threads_lock;
   // By thread ID: two requests can have the same request ID, for example

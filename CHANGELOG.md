@@ -1,3 +1,8 @@
+## Unreleased
+
+- Native: updates arrive while a request waits for its model. `response` is empty, and the JSON chunk has an empty `choices` and a `fllama_status`: `{"phase": "loading", "value": 0.4}` while its model loads, also if another request started the load, or `{"phase": "waiting"}` when requests with other load settings must finish or another model loads first. `value` is absent while a draft model or an image projector loads. A model that is already loaded sends none.
+- Native: a cancel stops a model load at the next tensor, and frees what was loaded. Before, the load continued to its end, and other models waited for it. A cancelled request also stops waiting for another request's load.
+
 ## 1.5.4
 
 - Native: updates arrive while the prompt is processed, before the first token: one at the start, then one after each batch. `response` is empty, and the JSON chunk has llama-server's `prompt_progress` (`total`, `cache`, `processed`, `time_ms`). An app can show progress, and can tell a slow prompt from a hang.

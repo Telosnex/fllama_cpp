@@ -9,7 +9,11 @@ import 'package:fllama_cpp/misc/gbnf.dart';
 /// llama-server/OpenAI-style chunk of this update, or empty. On native, updates
 /// with an empty [response] arrive while the prompt is processed; their chunk
 /// has `prompt_progress` with `total`, `cache`, `processed` (tokens, including
-/// `cache`) and `time_ms`. [done] is true
+/// `cache`) and `time_ms`. Before that, while the model is not ready, their
+/// chunk has no `choices`, and has `fllama_status` with `phase`: `loading`
+/// (also if another request started the load), with a `value` from 0 to 1 if it
+/// is known, or `waiting` (requests with other load settings must finish, or
+/// another model loads first). [done] is true
 /// for the last call, and only the last call. [error] is set only on the last
 /// call, if the request failed; [response] then holds the text before the
 /// failure. A cancelled request ends with [done] and no [error].

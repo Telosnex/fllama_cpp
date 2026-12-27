@@ -98,6 +98,18 @@ static void emit_update(fllama_inference_callback callback,
            nullptr, 0);
 }
 
+// An update before the model is ready. An OpenAI-style reader ignores it: it
+// has no choices.
+static void emit_status(fllama_inference_callback callback, const char *phase,
+                        float value) {
+  json status = {{"phase", phase}};
+  if (value >= 0.0f) status["value"] = value;
+  emit_update(callback, "",
+              json_text({{"object", "chat.completion.chunk"},
+                         {"choices", json::array()},
+                         {"fllama_status", status}}));
+}
+
 static void emit_done(fllama_inference_callback callback,
                       const inference_outcome &outcome) {
   if (!callback) return;
@@ -495,7 +507,10 @@ static void run_inference_body(const fllama_inference_request &request,
     // Waits if the model is loaded with another context size and busy.
     auto *srv = g_mgr.get_or_create(
         request.model_path, params, request.dart_logger,
-        [rid] { return g_mgr.is_cancelled(rid); });
+        [rid] { return g_mgr.is_cancelled(rid); },
+        [callback](const char *phase, float value) {
+          emit_status(callback, phase, value);
+        });
     if (!srv || !srv->srv_ctx) {
       // Cancelled while waiting for the model: done with no output, as a
       // cancel during generation.

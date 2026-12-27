@@ -93,6 +93,10 @@ struct server_context {
     // note: must be set before load_model() is called
     void set_state_callback(server_state_callback_t callback);
 
+    // return true to cancel load_model(), which then returns false; called between tensors
+    // note: must be set before load_model() is called
+    void set_load_cancel_callback(std::function<bool()> callback);
+
     // decode video with a custom decoder instead of ffmpeg, the decoder must outlive the server
     // note: must be set before load_model() is called
     void set_video_decoder(const mtmd_helper_video_decoder * decoder);

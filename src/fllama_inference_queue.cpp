@@ -2,12 +2,14 @@
 #include "fllama_backends.h"
 #include "fllama_internal.h"
 #include "server-context.h"
+#include "server-common.h"
 
 #include "llama.cpp/common/common.h"
 
 #include <algorithm>
 #include <chrono>
 #include <iostream>
+#include <optional>
 
 int ServerManager::MODEL_INACTIVITY_TIMEOUT_SEC = 120;
 int ServerManager::CLEANUP_INTERVAL_SEC = 30;
@@ -116,7 +118,13 @@ ServerResources *
 ServerManager::get_or_create(const std::string &model_path,
                              const common_params &params,
                              fllama_log_callback logger,
-                             const std::function<bool()> &should_stop) {
+                             const std::function<bool()> &should_stop,
+                             const status_callback &on_status) {
+  bool reported_waiting = false;
+  auto report_waiting = [&] {
+    if (on_status && !reported_waiting) on_status("waiting", -1.0f);
+    reported_waiting = true;
+  };
   // Every load and every insert into [servers] holds model_load_mutex. So a
   // request that holds it and finds no context can load one: no other
   // request can insert one meanwhile.
@@ -144,6 +152,7 @@ ServerManager::get_or_create(const std::string &model_path,
           busy->retire_waiters++;
           std::cout << "[ServerManager] Waiting for running requests before "
                        "reloading: " << model_path << "\n";
+          report_waiting();
           while (true) {
             auto cur = servers.find(model_path);
             // Another context there means [busy] is freed.
@@ -183,7 +192,35 @@ ServerManager::get_or_create(const std::string &model_path,
     // 2. Load. ggml Metal initialisation uses global state that is not safe
     // for concurrent model loads (the crash that overwrites the return
     // address with ASCII " using d" from a Metal log).
-    std::unique_lock<std::mutex> load_lk(model_load_mutex);
+    const auto stopped = [&] {
+      return (should_stop && should_stop()) || done.load();
+    };
+    std::unique_lock<std::timed_mutex> load_lk(model_load_mutex,
+                                               std::try_to_lock);
+    std::optional<float> reported_value;
+    for (bool is_first = true; !load_lk.owns_lock(); is_first = false) {
+      if (stopped()) return nullptr;
+      std::optional<float> shared_value;
+      {
+        std::lock_guard<std::mutex> lk(loading_lock);
+        if (loading && loading->model_path == model_path &&
+            params_match(*loading, params)) {
+          shared_value = loading_value;
+        }
+      }
+      if (shared_value) {
+        // This request will use the context that loads now.
+        if (on_status && shared_value != reported_value) {
+          on_status("loading", *shared_value);
+        }
+        reported_value = shared_value;
+      } else if (!is_first) {
+        // Not on the first pass: the other request may not have set [loading].
+        report_waiting();
+      }
+      load_lk.try_lock_for(std::chrono::milliseconds(is_first ? 10 : 100));
+    }
+    if (stopped()) return nullptr;
     // llama.cpp reads the ggml backend list during the load. A GPU pack load
     // must not change it then (ADR 004, I9). Held until the server is
     // listed, so evict_all_idle() sees it.
@@ -199,16 +236,57 @@ ServerManager::get_or_create(const std::string &model_path,
 
     auto res = std::make_unique<ServerResources>();
     res->model_path = model_path;
+    res->n_ctx        = params.n_ctx;
+    res->n_gpu_layers = params.n_gpu_layers;
+    res->n_threads       = params.cpuparams.n_threads;
+    res->n_threads_batch = params.cpuparams_batch.n_threads;
+    res->mmproj_path  = params.mmproj.path;
+    res->draft_path   = params.speculative.draft.mparams.path;
+    res->draft_n_max  = params.speculative.draft.n_max;
+    res->draft_p_min  = params.speculative.draft.p_min;
+    res->draft_types  = spec_types(params);
+    res->devices      = params.devices;
     res->params = std::make_unique<common_params>(params);
     res->srv_ctx = std::make_unique<server_context>();
     res->routes =
         std::make_unique<server_routes>(*res->params, *res->srv_ctx);
 
+    struct LoadingScope {
+      ServerManager &m;
+      LoadingScope(ServerManager &m, const ServerResources *res) : m(m) {
+        std::lock_guard<std::mutex> lk(m.loading_lock);
+        m.loading = res;
+        m.loading_value = -1.0f;
+      }
+      ~LoadingScope() {
+        std::lock_guard<std::mutex> lk(m.loading_lock);
+        m.loading = nullptr;
+      }
+    } loading_scope(*this, res.get()); // After res: it ends first.
+
+    res->srv_ctx->set_state_callback(
+        [this, &on_status](server_state state, json payload) {
+          if (state != SERVER_STATE_LOADING) return;
+          // A drafter and an image projector load after the model, each
+          // from 0. Their share of the load is not known.
+          const bool is_model = payload.value("current", "") == "text_model";
+          const float value = is_model ? payload.value("value", 0.0f) : -1.0f;
+          {
+            std::lock_guard<std::mutex> lk(loading_lock);
+            loading_value = value;
+          }
+          if (on_status) on_status("loading", value);
+        });
+    res->srv_ctx->set_load_cancel_callback(stopped);
     if (!res->srv_ctx->load_model(*res->params)) {
-      std::cerr << "[ServerManager] load_model failed: " << model_path
+      std::cerr << "[ServerManager] load_model "
+                << (stopped() ? "cancelled: " : "failed: ") << model_path
                 << "\n";
       return nullptr;
     }
+    // The context outlives this request, and these callbacks do not.
+    res->srv_ctx->set_state_callback({});
+    res->srv_ctx->set_load_cancel_callback({});
 
     // As fllama's chat requests: the GGUF's recommended sampling.
     res->params->sampling =
@@ -225,16 +303,6 @@ ServerManager::get_or_create(const std::string &model_path,
           });
       ctx_ptr->start_loop();
     });
-    res->n_ctx        = params.n_ctx;
-    res->n_gpu_layers = params.n_gpu_layers;
-    res->n_threads       = params.cpuparams.n_threads;
-    res->n_threads_batch = params.cpuparams_batch.n_threads;
-    res->mmproj_path  = params.mmproj.path;
-    res->draft_path   = params.speculative.draft.mparams.path;
-    res->draft_n_max  = params.speculative.draft.n_max;
-    res->draft_p_min  = params.speculative.draft.p_min;
-    res->draft_types  = spec_types(params);
-    res->devices      = params.devices;
     res->last_used    = std::chrono::steady_clock::now();
     res->active_users.store(1);
 
