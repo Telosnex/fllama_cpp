@@ -25,6 +25,38 @@ struct server_routes;
 struct common_params;
 
 // ---------------------------------------------------------------------------
+// loop_log_router — sends the warnings and errors that llama.cpp logs on a
+// model's loop thread to the loggers of the requests that use the model. The
+// loop thread runs every request, so a line can be about any of them.
+// ---------------------------------------------------------------------------
+class loop_log_router {
+public:
+  // While it exists, [logger] gets the lines. After its destructor returns,
+  // no line reaches [logger]: destroy it before the request's last callback.
+  class subscription {
+  public:
+    subscription(loop_log_router &router, fllama_log_callback logger);
+    ~subscription();
+    subscription(const subscription &) = delete;
+    subscription &operator=(const subscription &) = delete;
+
+  private:
+    loop_log_router &router_;
+    fllama_log_callback logger_;
+  };
+
+  // Adds a piece of a line, as llama.cpp logs it. [level] is a
+  // ggml_log_level.
+  void add(int level, const char *text);
+
+private:
+  std::mutex mutex_; // Guards the members below, and calls to the loggers.
+  std::vector<fllama_log_callback> loggers_;
+  int level_ = 0;
+  std::string line_;
+};
+
+// ---------------------------------------------------------------------------
 // ServerResources — holds a server_context and its dedicated loop thread.
 // ---------------------------------------------------------------------------
 struct ServerResources {
@@ -39,6 +71,7 @@ struct ServerResources {
   // Read before the loop thread starts; constant after. llama-server's HTTP
   // threads share one such copy in the same way.
   std::unique_ptr<server_context_meta> meta;
+  loop_log_router loop_logs;
   std::thread loop_thread;
   std::string model_path;
   std::chrono::steady_clock::time_point last_used;

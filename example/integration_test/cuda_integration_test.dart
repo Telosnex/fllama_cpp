@@ -100,7 +100,9 @@ void main() {
           (result, json, isDone, err) {
             lastJson = json;
             error ??= err;
-            if (!firstToken.isCompleted) firstToken.complete();
+            if (result.isNotEmpty && !firstToken.isCompleted) {
+              firstToken.complete();
+            }
             if (isDone && !done.isCompleted) done.complete();
           },
         );

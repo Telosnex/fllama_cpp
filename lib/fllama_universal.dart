@@ -6,7 +6,10 @@ import 'package:fllama_cpp/misc/gbnf.dart';
 /// Called for each update of an inference request.
 ///
 /// [response] is the text so far. [openaiResponseJsonString] is the
-/// llama-server/OpenAI-style chunk of this update, or empty. [done] is true
+/// llama-server/OpenAI-style chunk of this update, or empty. On native, updates
+/// with an empty [response] arrive while the prompt is processed; their chunk
+/// has `prompt_progress` with `total`, `cache`, `processed` (tokens, including
+/// `cache`) and `time_ms`. [done] is true
 /// for the last call, and only the last call. [error] is set only on the last
 /// call, if the request failed; [response] then holds the text before the
 /// failure. A cancelled request ends with [done] and no [error].

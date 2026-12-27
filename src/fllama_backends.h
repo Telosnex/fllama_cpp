@@ -22,8 +22,7 @@ using fllama_thread_log_sink =
     std::function<bool(enum ggml_log_level level, const char *text)>;
 
 // Sends the llama.cpp logs of the current thread to [sink] while this object
-// exists. Logs of other threads, such as llama.cpp's server loop, still go
-// only to stderr. Scopes nest.
+// exists. Logs of threads without a scope go only to stderr. Scopes nest.
 class fllama_thread_log_scope {
 public:
   explicit fllama_thread_log_scope(fllama_thread_log_sink sink);

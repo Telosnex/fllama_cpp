@@ -1,3 +1,8 @@
+## Unreleased
+
+- Native: updates arrive while the prompt is processed, before the first token: one at the start, then one after each batch. `response` is empty, and the JSON chunk has llama-server's `prompt_progress` (`total`, `cache`, `processed`, `time_ms`). An app can show progress, and can tell a slow prompt from a hang.
+- Native: the request's logger also gets the warnings and errors that llama.cpp logs on the thread that runs the model, for example a GPU error during generation. Before, they went only to stderr.
+
 ## 1.5.3
 
 - Web: update wllama to 4.1.0. Pending requests now fail instead of hanging when the worker fails. The llama.cpp version is unchanged.

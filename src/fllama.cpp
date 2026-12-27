@@ -514,6 +514,9 @@ static void run_inference_body(const fllama_inference_request &request,
       ServerManager &m; std::string p;
       ~Guard() { m.release(p); }
     } guard{g_mgr, request.model_path};
+    // After guard: it must end before the model can be freed.
+    loop_log_router::subscription loop_logs(srv->loop_logs,
+                                            request.dart_logger);
 
     log_message("[fllama] Model ready (" +
                     std::to_string(ggml_time_ms() - t0) + " ms)",
@@ -647,6 +650,9 @@ static void run_inference_body(const fllama_inference_request &request,
       params_base.sampling.penalty_repeat = request.penalty_repeat;
     body_parsed["stream"] = true;
     body_parsed["cache_prompt"] = true;
+    // An update before the prompt and after each batch of it, so that the
+    // app can tell a slow prompt from a hang.
+    body_parsed["return_progress"] = true;
     try {
       task.params = server_schema::eval_llama_cmpl_schema(
           vocab, params_base, srv->meta->logit_bias_eog, body_parsed);

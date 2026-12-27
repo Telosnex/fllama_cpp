@@ -5,11 +5,48 @@
 
 #include "llama.cpp/common/common.h"
 
+#include <algorithm>
 #include <chrono>
 #include <iostream>
 
 int ServerManager::MODEL_INACTIVITY_TIMEOUT_SEC = 120;
 int ServerManager::CLEANUP_INTERVAL_SEC = 30;
+
+// ---------------------------------------------------------------------------
+// loop_log_router
+// ---------------------------------------------------------------------------
+loop_log_router::subscription::subscription(loop_log_router &router,
+                                            fllama_log_callback logger)
+    : router_(router), logger_(logger) {
+  if (!logger_) return;
+  std::lock_guard<std::mutex> lk(router_.mutex_);
+  router_.loggers_.push_back(logger_);
+}
+
+loop_log_router::subscription::~subscription() {
+  if (!logger_) return;
+  std::lock_guard<std::mutex> lk(router_.mutex_);
+  auto &loggers = router_.loggers_;
+  const auto it = std::find(loggers.begin(), loggers.end(), logger_);
+  if (it != loggers.end()) loggers.erase(it);
+}
+
+void loop_log_router::add(int level, const char *text) {
+  if (!text) return;
+  std::lock_guard<std::mutex> lk(mutex_);
+  if (level != GGML_LOG_LEVEL_CONT) level_ = level;
+  // Not INFO: llama.cpp can log it for each batch.
+  if (level_ != GGML_LOG_LEVEL_WARN && level_ != GGML_LOG_LEVEL_ERROR) return;
+  line_ += text;
+  for (size_t end; (end = line_.find('\n')) != std::string::npos;) {
+    const std::string line = line_.substr(0, end);
+    line_.erase(0, end + 1);
+    if (line.empty()) continue;
+    for (auto logger : loggers_) {
+      logger(fllama_dart_string("[llama.cpp] " + line));
+    }
+  }
+}
 
 // ---------------------------------------------------------------------------
 // ServerResources
@@ -179,7 +216,15 @@ ServerManager::get_or_create(const std::string &model_path,
     res->routes->update_meta(*res->srv_ctx);
     res->meta = std::make_unique<server_context_meta>(res->srv_ctx->get_meta());
     auto *ctx_ptr = res->srv_ctx.get();
-    res->loop_thread = std::thread([ctx_ptr] { ctx_ptr->start_loop(); });
+    auto *loop_logs = &res->loop_logs;
+    res->loop_thread = std::thread([ctx_ptr, loop_logs] {
+      fllama_thread_log_scope scope(
+          [loop_logs](enum ggml_log_level level, const char *text) {
+            loop_logs->add(level, text);
+            return false; // Also to stderr.
+          });
+      ctx_ptr->start_loop();
+    });
     res->n_ctx        = params.n_ctx;
     res->n_gpu_layers = params.n_gpu_layers;
     res->n_threads       = params.cpuparams.n_threads;

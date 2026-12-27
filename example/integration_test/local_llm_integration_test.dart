@@ -207,7 +207,9 @@ void main() {
             enableThinking: false,
           ),
           (result, json, isDone, _) {
-            if (!firstToken.isCompleted) firstToken.complete();
+            if (result.isNotEmpty && !firstToken.isCompleted) {
+              firstToken.complete();
+            }
             if (isDone && !busyDone.isCompleted) busyDone.complete();
           },
         );
@@ -258,7 +260,9 @@ void main() {
             enableThinking: false,
           ),
           (result, json, isDone, _) {
-            if (!firstToken.isCompleted) firstToken.complete();
+            if (result.isNotEmpty && !firstToken.isCompleted) {
+              firstToken.complete();
+            }
             if (isDone && !done.isCompleted) done.complete();
           },
         );
@@ -402,6 +406,46 @@ void main() {
           isTrue,
           reason: 'Expected at least one OpenAI-style choices payload.',
         );
+      },
+      skip: supportedPlatform ? null : 'Native-platform test',
+      timeout: const Timeout(Duration(minutes: 10)),
+    );
+
+    test(
+      'reports prompt progress before the first token',
+      () async {
+        // More than two batches (n_batch is 2048).
+        final prompt = [
+          for (var i = 0; i < 900; i++) 'Item $i is stored.',
+          'Reply with OK.',
+        ].join(' ');
+        final run = await _runChat(
+          modelPath: modelFile.absolute.path,
+          messages: [fllama.Message(fllama.Role.user, prompt)],
+          maxTokens: 4,
+          contextSize: 16384,
+          enableThinking: false,
+        );
+        expect(run.error, isNull);
+
+        final firstText = run.events.indexWhere((e) => e.result.isNotEmpty);
+        expect(firstText, greaterThan(0));
+        final progress = [
+          for (final chunk in _ChatRun(
+            run.events.sublist(0, firstText),
+          ).decodedJsonChunks)
+            if (chunk['prompt_progress'] case final Map<String, dynamic> p) p,
+        ];
+        print('[fllama integration] prompt progress: $progress');
+        expect(progress.length, greaterThanOrEqualTo(3));
+
+        final total = progress.first['total'] as int;
+        expect(total, greaterThan(4096));
+        expect(progress.map((p) => p['total']), everyElement(total));
+        final processed = [for (final p in progress) p['processed'] as int];
+        expect(processed, [...processed]..sort());
+        expect(processed.first, lessThan(total));
+        expect(processed.last, total);
       },
       skip: supportedPlatform ? null : 'Native-platform test',
       timeout: const Timeout(Duration(minutes: 10)),
@@ -872,7 +916,9 @@ void main() {
             grammar: 'root ::= "na "{1000}',
           ),
           (result, json, isDone, _) {
-            if (!firstToken.isCompleted) firstToken.complete();
+            if (result.isNotEmpty && !firstToken.isCompleted) {
+              firstToken.complete();
+            }
             if (isDone && !aDone.isCompleted) aDone.complete();
           },
         );

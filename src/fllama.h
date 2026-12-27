@@ -24,7 +24,9 @@ extern "C" {
 // (dart_alloc.h); the callee owns it and must free it.
 // - response: the text so far.
 // - openai_response_json_string: the llama-server/OpenAI-style chunk of this
-//   update, or NULL.
+//   update, or NULL. While the prompt is processed, [response] is empty and
+//   the chunk has "prompt_progress": {"total", "cache", "processed",
+//   "time_ms"}, in tokens. "processed" includes "cache".
 // - error_json: NULL, or {"type": "...", "message": "..."} on the last call
 //   if the request failed. Types: model_load, invalid_request,
 //   exceed_context_size, backend, other.
