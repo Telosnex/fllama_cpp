@@ -15,6 +15,12 @@
 // cd example && flutter test -d macos integration_test/realtime_integration_test.dart \
 //   --dart-define=FLLAMA_REALTIME_DIR=$PWD/.model_cache/lfm3
 //
+// Images with LFM3-Omni-2B are also opt-in. Pass a directory with
+// --dart-define=FLLAMA_OMNI_DIR=<dir> that has:
+//
+// - LFM3-Omni-2B-Q4_K_M.gguf and mmproj-LFM3-Omni-2B-Q8_0.gguf, from
+//   https://huggingface.co/LiquidAI/LFM3-Omni-2B-GGUF
+//
 // Live transcription with Voxtral Realtime is also opt-in. Pass a directory
 // with --dart-define=FLLAMA_VOXTRAL_DIR=<dir> that has:
 //
@@ -29,6 +35,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:fllama_cpp/fllama_cpp.dart' as fllama;
 import 'package:flutter/foundation.dart';
@@ -38,6 +45,7 @@ import 'package:path_provider/path_provider.dart';
 import 'test/initialize.dart';
 
 const _dir = String.fromEnvironment('FLLAMA_REALTIME_DIR');
+const _omniDir = String.fromEnvironment('FLLAMA_OMNI_DIR');
 const _voxtralDir = String.fromEnvironment('FLLAMA_VOXTRAL_DIR');
 const _closed = fllama.FllamaRealtimeSession.closedEventType;
 
@@ -46,6 +54,7 @@ void main() {
   if (kIsWeb) return;
 
   _voxtralTests();
+  _omniTests();
 
   group('realtime API', () {
     late String model;
@@ -288,6 +297,112 @@ void _voxtralTests() {
   });
 }
 
+void _omniTests() {
+  group('realtime API, images with LFM3-Omni', () {
+    late String model;
+    late String mmproj;
+    var hasFiles = false;
+
+    setUpAll(() async {
+      prepareTestBindings();
+      await preparePathProviderAsync();
+      if (_omniDir.isEmpty) {
+        print('[realtime test] skipping: FLLAMA_OMNI_DIR is not set');
+        return;
+      }
+      final files = [
+        File('$_omniDir/LFM3-Omni-2B-Q4_K_M.gguf'),
+        File('$_omniDir/mmproj-LFM3-Omni-2B-Q8_0.gguf'),
+      ];
+      for (final f in files) {
+        if (!await f.exists()) {
+          print('[realtime test] skipping: ${f.path} is missing');
+          return;
+        }
+      }
+      model = (await _stageForSandbox(files[0])).path;
+      mmproj = (await _stageForSandbox(files[1])).path;
+      hasFiles = true;
+    });
+
+    test('a bad image gives an error, then images are seen', () async {
+      if (!hasFiles) return;
+      final session = fllama.fllamaRealtimeOpen(
+        fllama.FllamaRealtimeRequest(
+          modelPath: model,
+          mmprojPath: mmproj,
+          contextSize: 4096,
+        ),
+      );
+      final events = _Events(session);
+      await events.next('session.created');
+
+      void message(List<Map<String, dynamic>> content) => session.send({
+        'type': 'conversation.item.create',
+        'item': {'type': 'message', 'role': 'user', 'content': content},
+      });
+      Future<String> ask() async {
+        session.send({
+          'type': 'response.create',
+          'response': {
+            'output_modalities': ['text'],
+          },
+        });
+        final answer = await events.until('response.done');
+        return answer
+            .where((e) => e['type'] == 'response.output_text.delta')
+            .map((e) => e['delta'])
+            .join()
+            .toLowerCase();
+      }
+
+      message([
+        {'type': 'input_image', 'image_url': 'data:image/jpeg;base64,AAAA'},
+      ]);
+      expect((await events.any())['type'], 'error');
+
+      final red = await _solidPng(0xffff0000);
+      final blue = await _solidPng(0xff0000ff);
+      message([
+        {'type': 'input_text', 'text': 'What color is this picture?'},
+        {'type': 'input_image', 'image_url': red},
+      ]);
+      final added = await events.next('conversation.item.added');
+      expect(jsonEncode(added), isNot(contains('base64')));
+      expect(await ask(), contains('red'));
+
+      message([
+        {
+          'type': 'input_text',
+          'text': 'Name the first and the last color of this video.',
+        },
+        {
+          'type': 'input_video',
+          'frames': [
+            for (final (i, image) in [blue, blue, red, red].indexed)
+              {'t': i / 2, 'image_url': image},
+          ],
+        },
+      ]);
+      expect(await ask(), allOf(contains('blue'), contains('red')));
+      session.close();
+      expect((await events.next(_closed))['reason'], 'client');
+    }, timeout: const Timeout(Duration(minutes: 5)));
+  });
+}
+
+/// A PNG data URI of one color, 256 x 192.
+Future<String> _solidPng(int argb) async {
+  final recorder = ui.PictureRecorder();
+  ui.Canvas(recorder).drawColor(ui.Color(argb), ui.BlendMode.src);
+  final picture = recorder.endRecording();
+  final image = await picture.toImage(256, 192);
+  final png = await image.toByteData(format: ui.ImageByteFormat.png);
+  image.dispose();
+  picture.dispose();
+  return 'data:image/png;base64,${base64Encode(png!.buffer.asUint8List())}';
+}
+
 /// The events of a session, read in order.
 class _Events {
   _Events(fllama.FllamaRealtimeSession session) {
@@ -333,6 +448,10 @@ class _Events {
       }
     }
   }
+
+  /// The next event of any type.
+  Future<Map<String, dynamic>> any() async =>
+      await _take() ?? fail('The session ended');
 
   /// The events up to and including the next one of [type].
   Future<List<Map<String, dynamic>>> until(String type) async {

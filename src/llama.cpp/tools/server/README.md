@@ -1696,7 +1696,7 @@ Models that answer after the audio, like LFM3-Audio and LFM3-Omni, hold a conver
 - `session.update`: `type`, `audio.input.format.rate` (8000 to 192000 Hz), `instructions` (the system prompt, before the first audio or message), `output_modalities`, `max_output_tokens` (an integer or `"inf"`, the default), `tools` (functions with `name`, `description` and `parameters`, before the first audio or message) and `tool_choice` (`"auto"`, the default, `"none"` or `"required"`)
 - `input_audio_buffer.append`: `audio` holds base64 PCM16 samples
 - `input_audio_buffer.commit`: ends the audio of the user turn, in a transcription session the transcript follows
-- `conversation.item.create`: a user message with `input_text` content, or a `function_call_output` with the `call_id` and `output` of a tool call of the last response
+- `conversation.item.create`: a user message with `input_text`, `input_image` or `input_video` content (see [images](#images-in-a-realtime-conversation)), or a `function_call_output` with the `call_id` and `output` of a tool call of the last response
 - `response.create`: ends the user turn and generates the response, `response.output_modalities`, `response.max_output_tokens` and `response.tool_choice` override the session
 - `response.cancel`: stops the response being generated
 
@@ -1714,6 +1714,15 @@ LFM3-Omni is not trained to reason, run it with `--reasoning off` so that its tu
 - `error`: `error.message` describes the problem
 
 Tools go into the system prompt with the chat template, and the tool calls are parsed as in `/v1/chat/completions`. The client runs the calls of a response, sends their results as `function_call_output` items, then asks for the next response.
+
+#### Images in a realtime conversation
+
+Models with vision, like LFM3-Omni, take images in a user message, before, between or after the audio of a turn. The parts go into the conversation in the order in which they arrive.
+
+- `input_image`: `image_url` holds a `data:image/jpeg;base64,` or `data:image/png;base64,` URI
+- `input_video`: `frames` holds 2 to 8 frames of one size, for example from a camera. Each has an `image_url` as above and its time `t` in seconds. Only LFM3-Omni takes it. The frames are laid out in pairs with their times, as the model is trained on video at 2 frames per second
+
+An image is at most 1 MiB and 1024 x 1024 pixels, a message takes at most 8. An image that cannot be used gives an `error`, the conversation goes on without the message. Images use the context of the slot and stay in it.
 
 #### Full duplex
 

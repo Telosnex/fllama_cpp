@@ -66,6 +66,13 @@ enum server_control_action {
     SERVER_CONTROL_ACTION_RESPONSE_CREATE, // generate after control_text, see control_response
     SERVER_CONTROL_ACTION_RESPONSE_CANCEL, // stop the response being generated
     SERVER_CONTROL_ACTION_CLEAR,           // drop the conversation
+    SERVER_CONTROL_ACTION_PARTS_APPEND,    // append control_parts (text and images) to the conversation
+};
+
+// a part of a realtime user message: an image if bitmap is set, else text
+struct server_control_part {
+    std::string                  text; // special tokens are parsed
+    std::shared_ptr<mtmd_bitmap> bitmap;
 };
 
 // a response of a realtime conversation
@@ -120,6 +127,7 @@ struct task_params {
     std::vector<float>    control_audio; // PCM F32 samples for SERVER_CONTROL_ACTION_AUDIO_APPEND
     std::string           control_text;  // raw text, special tokens are parsed
     server_control_response control_response;
+    std::vector<server_control_part> control_parts;
 
     // reported in generation_settings, parsing itself is owned by the chat session
     common_chat_format      chat_format      = COMMON_CHAT_FORMAT_CONTENT_ONLY;

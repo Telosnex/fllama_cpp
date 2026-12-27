@@ -123,6 +123,11 @@ json output_modalities_json(mtmd_helper_gen_audio_out_mode mode) {
     }
 }
 
+// limits of the images of one user message
+constexpr size_t   MAX_IMAGE_BYTES  = 1024 * 1024;
+constexpr uint32_t MAX_IMAGE_SIDE   = 1024;
+constexpr size_t   MAX_IMAGES       = 8;
+
 struct realtime_conversation {
     const server_realtime_deps &  deps;
     server_http_context::ws_conn & conn;
@@ -250,7 +255,7 @@ struct realtime_conversation {
     //
 
     bool control(server_control_action action, std::string text = {}, std::vector<float> audio = {},
-                 server_control_response response = {}) {
+                 server_control_response response = {}, std::vector<server_control_part> parts = {}) {
         server_response_reader ctl(deps.queue_tasks, deps.queue_results, 1);
         server_task task(SERVER_TASK_TYPE_CONTROL);
         task.id                       = ctl.get_new_id();
@@ -259,6 +264,7 @@ struct realtime_conversation {
         task.params.control_text      = std::move(text);
         task.params.control_audio     = std::move(audio);
         task.params.control_response  = response;
+        task.params.control_parts     = std::move(parts);
         ctl.post_task(std::move(task));
         auto result = ctl.next([this]() { return closed.load() || !conn.is_open(); });
         auto * res = result ? dynamic_cast<server_task_result_control *>(result.get()) : nullptr;
@@ -518,6 +524,100 @@ struct realtime_conversation {
         n_turns   = 0;
     }
 
+    // decodes a data: URI of an image, nullptr and err if it cannot be used
+    std::shared_ptr<mtmd_bitmap> load_image(const json & part, std::string & err) const {
+        const std::string url   = json_value(part, "image_url", std::string());
+        const size_t      comma = url.find(',');
+        const std::string head  = url.substr(0, comma == std::string::npos ? 0 : comma);
+        if (!string_starts_with(head, "data:image/") || !string_ends_with(head, ";base64")) {
+            err = "image_url must be a base64 data:image/ URI";
+            return nullptr;
+        }
+        if (url.size() - comma > MAX_IMAGE_BYTES / 3 * 4 + 8) {
+            err = "the image is larger than 1 MiB";
+            return nullptr;
+        }
+        std::string data;
+        try {
+            data = base64::decode(url.substr(comma + 1));
+        } catch (const std::exception &) {
+            err = "invalid base64 image";
+            return nullptr;
+        }
+        const auto * buf = (const unsigned char *) data.data();
+        const auto   opt = mtmd_helper_init_opt_default();
+        // only formats that need no video decoder, which can be an external process
+        const bool is_jpeg = data.size() > 3 && data.compare(0, 3, "\xff\xd8\xff") == 0;
+        const bool is_png  = data.size() > 4 && data.compare(0, 4, "\x89PNG") == 0;
+        mtmd_helper_media_meta meta = {};
+        if ((!is_jpeg && !is_png) || mtmd_helper_get_media_meta(buf, data.size(), opt, &meta) != 0 ||
+            meta.type != MTMD_HELPER_MEDIA_TYPE_IMAGE) {
+            err = "the image must be a JPEG or a PNG";
+            return nullptr;
+        }
+        if (meta.width == 0 || meta.height == 0 || meta.width > MAX_IMAGE_SIDE || meta.height > MAX_IMAGE_SIDE) {
+            err = "the image must be at most 1024 x 1024 pixels";
+            return nullptr;
+        }
+        auto out = mtmd_helper_bitmap_init_from_buf(deps.mctx, buf, data.size(), false, opt);
+        mtmd_helper::video_ptr video(out.video_ctx);
+        std::shared_ptr<mtmd_bitmap> bitmap(out.bitmap, mtmd_bitmap_free);
+        if (!bitmap || video) {
+            err = "failed to decode the image";
+            return nullptr;
+        }
+        return bitmap;
+    }
+
+    // the frames of a video, laid out as the video template of the model does it
+    bool add_frames(const json & part, std::vector<server_control_part> & parts, std::string & err) const {
+        const auto tmpl = mtmd_get_video_config(deps.mctx, 0, 0, 0, 0.0f).tmpl;
+        if (tmpl != MTMD_VIDEO_TEMPLATE_LFM3 && tmpl != MTMD_VIDEO_TEMPLATE_LFM3_OMNI) {
+            err = "the model does not take input_video in a realtime session";
+            return false;
+        }
+        const json frames = part.contains("frames") ? part.at("frames") : json();
+        if (!frames.is_array() || frames.size() < 2 || frames.size() > MAX_IMAGES) {
+            err = "frames must be an array of 2 to 8 frames";
+            return false;
+        }
+        std::vector<double> times;
+        for (const auto & frame : frames) {
+            const double t = frame.is_object() ? json_value(frame, "t", -1.0) : -1.0;
+            if (!std::isfinite(t) || t < 0 || (!times.empty() && t < times.back())) {
+                err = "the time t of each frame must be 0 or more, and must not decrease";
+                return false;
+            }
+            times.push_back(t);
+        }
+        std::shared_ptr<mtmd_bitmap> first;
+        parts.push_back({"<|vision_start|>", nullptr});
+        for (size_t i = 0; i < frames.size(); i++) {
+            auto bitmap = load_image(frames[i], err);
+            if (!bitmap) {
+                return false;
+            }
+            if (!first) {
+                first = bitmap;
+            }
+            // two frames are encoded together
+            if (mtmd_bitmap_get_nx(bitmap.get()) != mtmd_bitmap_get_nx(first.get()) ||
+                mtmd_bitmap_get_ny(bitmap.get()) != mtmd_bitmap_get_ny(first.get())) {
+                err = "the frames must have one size";
+                return false;
+            }
+            if (i % 2 == 0) {
+                const double t = (times[i] + times[std::min(i + 1, times.size() - 1)]) / 2;
+                parts.push_back({string_format("<%.1f seconds>", t), nullptr});
+            }
+            mtmd_bitmap_set_mergeable(bitmap.get(), true);
+            mtmd_bitmap_set_is_video(bitmap.get(), true);
+            parts.push_back({"", std::move(bitmap)});
+        }
+        parts.push_back({"<|vision_end|>", nullptr});
+        return true;
+    }
+
     void on_item_create(const json & ev) {
         if (duplex) {
             send_error("conversation.item.create: the model only takes audio");
@@ -536,23 +636,68 @@ struct realtime_conversation {
             send_error("conversation.item.create: only user messages and function call outputs are supported");
             return;
         }
-        std::string text;
+        // all parts are checked before any goes into the conversation
+        std::vector<server_control_part> parts;
+        json   content  = json::array(); // as the item reports it, without the image data
+        size_t n_images = 0;
         for (const auto & part : item.value("content", json::array())) {
             const std::string t = json_value(part, "type", std::string());
-            if (t != "input_text") {
+            std::string err;
+            if (t == "input_text") {
+                const std::string text = json_value(part, "text", std::string());
+                parts.push_back({text, nullptr});
+                content.push_back({{"type", t}, {"text", text}});
+                continue;
+            }
+            if (t != "input_image" && t != "input_video") {
                 send_error("conversation.item.create: unsupported content type: " + t);
                 return;
             }
-            text += json_value(part, "text", std::string());
+            if (!deps.cap.vision) {
+                send_error("conversation.item.create: the model does not take images");
+                return;
+            }
+            const size_t n_parts = parts.size();
+            if (t == "input_image") {
+                auto bitmap = load_image(part, err);
+                if (bitmap) {
+                    parts.push_back({"", std::move(bitmap)});
+                }
+            } else {
+                add_frames(part, parts, err);
+            }
+            const size_t n = std::count_if(parts.begin() + n_parts, parts.end(), [](const auto & p) { return p.bitmap != nullptr; });
+            n_images += n;
+            if (err.empty() && n_images > MAX_IMAGES) {
+                err = "a message takes at most 8 images";
+            }
+            if (!err.empty()) {
+                send_error("conversation.item.create: " + err);
+                return;
+            }
+            content.push_back(t == "input_image" ? json{{"type", t}} : json{{"type", t}, {"n_frames", n}});
         }
-        if (!ensure_turn() || !control(SERVER_CONTROL_ACTION_TEXT_APPEND, text)) {
+        if (!ensure_turn()) {
             return;
+        }
+        if (n_images > 0) {
+            if (!control(SERVER_CONTROL_ACTION_PARTS_APPEND, {}, {}, {}, std::move(parts))) {
+                return;
+            }
+        } else {
+            std::string text;
+            for (const auto & part : parts) {
+                text += part.text;
+            }
+            if (!control(SERVER_CONTROL_ACTION_TEXT_APPEND, text)) {
+                return;
+            }
         }
         std::lock_guard<std::mutex> lock(mutex);
         const json prev = last_item_id.empty() ? json(nullptr) : json(last_item_id);
         last_item_id = item.contains("id") && item["id"].is_string() ? item["id"].get<std::string>() : "item_" + random_string();
         const json out = {{"id", last_item_id}, {"object", "realtime.item"}, {"type", "message"}, {"role", "user"},
-                          {"status", "completed"}, {"content", json::array({{{"type", "input_text"}, {"text", text}}})}};
+                          {"status", "completed"}, {"content", content}};
         send_event({{"type", "conversation.item.added"}, {"previous_item_id", prev}, {"item", out}});
         send_event({{"type", "conversation.item.done"},  {"previous_item_id", prev}, {"item", out}});
     }
@@ -1086,7 +1231,7 @@ void server_realtime_slot::push(server_realtime_op && op) {
 void server_realtime_slot::cancel() {
     if (duplex) {
         // in order with the audio: the response of a full duplex model may still be opening
-        ops.push_back({SERVER_CONTROL_ACTION_RESPONSE_CANCEL, {}, {}, {}});
+        ops.push_back({SERVER_CONTROL_ACTION_RESPONSE_CANCEL, {}, {}, {}, {}});
         return;
     }
     cancelled = responding;
@@ -1178,6 +1323,50 @@ bool server_realtime_slot::audio_rows() {
             return false;
         }
     }
+}
+
+// ends the audio stream of the open turn, the audio after it starts another one
+bool server_realtime_slot::audio_end() {
+    if (!stream) {
+        return true;
+    }
+    mtmd_audio_stream_flush(stream.get(), true);
+    if (!audio_rows()) {
+        return false;
+    }
+    stream.reset();
+    return true;
+}
+
+// appends text and images, in order
+bool server_realtime_slot::parts_append(const std::vector<server_control_part> & parts) {
+    // the audio before the images goes in first
+    if (!audio_end()) {
+        return false;
+    }
+    std::vector<mtmd_input_text>         texts(parts.size());
+    std::vector<mtmd_input_part>         inputs(parts.size());
+    std::vector<const mtmd_input_part *> ptrs(parts.size());
+    for (size_t i = 0; i < parts.size(); i++) {
+        const auto & part = parts[i];
+        texts[i]  = { part.text.data(), part.text.size(), /* add_special */ false, /* parse_special */ true };
+        inputs[i] = { part.bitmap ? nullptr : &texts[i], part.bitmap.get() };
+        ptrs[i]   = &inputs[i];
+    }
+    mtmd::input_chunks chunks(mtmd_input_chunks_init());
+    if (mtmd_tokenize_from_parts(mctx, chunks.ptr.get(), ptrs.data(), ptrs.size(), /* add_special */ false) != 0) {
+        return fail("failed to process the images");
+    }
+    // checked before the encoder runs
+    if (n_past + (int64_t) mtmd_helper_get_n_tokens(chunks.ptr.get()) >= n_ctx) {
+        return fail("the conversation does not fit in the context", ERROR_TYPE_EXCEED_CONTEXT_SIZE);
+    }
+    llama_pos n_past_new = n_past;
+    if (mtmd_helper_eval_chunks(mctx, ctx, chunks.ptr.get(), n_past, seq_id, llama_n_batch(ctx), /* logits_last */ false, &n_past_new) != 0) {
+        return fail("failed to decode the images");
+    }
+    n_past = n_past_new;
+    return true;
 }
 
 // samples the next text token of a response from the logits of the slot's own last decode; several slots
@@ -1481,12 +1670,14 @@ bool server_realtime_slot::update() {
             case SERVER_CONTROL_ACTION_AUDIO_END:
                 {
                     // the end of the audio of a turn
-                    if (stream) {
-                        mtmd_audio_stream_flush(stream.get(), true);
-                        if (!audio_rows()) {
-                            return false;
-                        }
-                        stream.reset();
+                    if (!audio_end()) {
+                        return false;
+                    }
+                } break;
+            case SERVER_CONTROL_ACTION_PARTS_APPEND:
+                {
+                    if (!parts_append(op.parts)) {
+                        return false;
                     }
                 } break;
             case SERVER_CONTROL_ACTION_RESPONSE_CREATE:

@@ -63,7 +63,7 @@ build:    b13526 (git rev-list --count)
 patch files to its llama.cpp clone. `test/llama_cpp_pin_test.dart` checks
 that native and web pin one commit and that every patch is applied.
 
-Patches (2026-12-28; all five apply to b13526 without changes):
+Patches (2026-12-28; all six apply to b13526 without changes):
 
 - `0001-mtmd-check-sched-reserve.patch`: llama.cpp PR 29150 (open). The patch
   now uses the scheduler shared by mtmd subcontexts. Without the check, an
@@ -87,6 +87,10 @@ Patches (2026-12-28; all five apply to b13526 without changes):
   between tensors whether to cancel the load. The loaders can stop, but
   llama-server's progress callback always continues. Drop it if llama.cpp
   adds an equivalent.
+- `0006-server-realtime-images.patch`: a realtime conversation takes images
+  (`input_image`) and decoded video frames (`input_video`) in
+  `conversation.item.create`. llama.cpp takes only text there. Telosnex's
+  ADR 065 has the design. Drop it when llama.cpp has an equivalent.
 
 ### 2c. Artifact fingerprints
 

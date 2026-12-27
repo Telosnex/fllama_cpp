@@ -1,3 +1,7 @@
+## 1.5.6
+
+- Realtime conversations take images, for models that see and speak, such as LFM3-Omni. Send `conversation.item.create` with `input_image` content (a JPEG or PNG data URI), or with `input_video` content (2 to 8 decoded frames and their times). The images go in at the point where they arrive in the turn. An image that cannot be used gives an `error` event, and the session goes on.
+
 ## 1.5.5
 
 - Native: updates arrive while a request waits for its model. `response` is empty, and the JSON chunk has an empty `choices` and a `fllama_status`: `{"phase": "loading", "value": 0.4}` while its model loads, also if another request started the load, or `{"phase": "waiting"}` when requests with other load settings must finish or another model loads first. `value` is absent while a draft model or an image projector loads. A model that is already loaded sends none.

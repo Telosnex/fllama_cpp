@@ -3422,6 +3422,7 @@ private:
                                 std::move(task.params.control_text),
                                 std::move(task.params.control_audio),
                                 task.params.control_response,
+                                std::move(task.params.control_parts),
                             });
                         }
                         slot->audio_wait = false;

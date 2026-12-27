@@ -44,6 +44,7 @@ struct server_realtime_op {
     std::string             text;
     std::vector<float>      audio;
     server_control_response response;
+    std::vector<server_control_part> parts;
 };
 
 // the conversation of a slot that holds a realtime session (SERVER_TASK_TYPE_REALTIME), it runs on the server thread
@@ -102,6 +103,8 @@ private:
     void send_result(std::vector<float> audio, bool response_done = false);
     bool decode(const llama_token * tokens, const float * rows, int32_t n, bool logits_last);
     bool audio_rows();
+    bool audio_end();
+    bool parts_append(const std::vector<server_control_part> & parts);
     void sample_next();
     std::string piece(llama_token tok) const;
     bool response_start(const server_realtime_op & op);
